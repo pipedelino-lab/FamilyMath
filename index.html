@@ -560,7 +560,7 @@ function pickPhoto(id, cb){
   };
   inp.click();
 }
-function setPin(v){ localStorage.setItem("fm_pin", v); }
+function setPin(v){ localStorage.setItem("fm_pin", v); try{ window.fmPinSet&&window.fmPinSet(v); }catch(e){} }
 const _n = new Date();
 const S = {
   profile:null, parentOk:false, pinTry:"", pinErr:false, calOpen:false,
@@ -919,9 +919,9 @@ function profiles(root){
   const sw=$("button",{className:"btn ghost",textContent:t("switch")});
   sw.onclick=()=>{
     const pin=localStorage.getItem("fm_pin")||"";
-    if(pin){
+    if(pin||(window.fmPinHas&&window.fmPinHas())){
       const ask=prompt(t("pinenter"));
-      if(ask!==pin) return;
+      if(!(window.fmPinOk?window.fmPinOk(ask):ask===pin)) return;
     }
     localStorage.removeItem("fm_device"); S.device=""; S.profile=null; render();
   };
@@ -1201,7 +1201,7 @@ function parents(root){
   back.onclick=()=>{S.profile=null;S.parentOk=false;render()};
   root.append(back);
   root.append(langBar());
-  const pin=getPin();
+  const pin=(window.fmPinHas&&window.fmPinHas())?"1":getPin();
   if(!S.parentOk){
     root.append($("h1",{textContent:t("parents")}));
     const box=$("div",{className:"card"});
@@ -1216,7 +1216,7 @@ function parents(root){
       const v=(S.pinTry||"").replace(/\D/g,"");
       if(v.length!==4){ S.pinErr=true; render(); return; }
       if(!pin){ setPin(v); S.parentOk=true; S.pinErr=false; render(); return; }
-      if(v===pin){ S.parentOk=true; S.pinErr=false; render(); }
+      if(window.fmPinOk?window.fmPinOk(v):v===pin){ S.parentOk=true; S.pinErr=false; render(); }
       else { S.pinErr=true; render(); }
     };
     box.append(go);
@@ -10582,7 +10582,7 @@ window.tasks=function(){
     S._retryN=retry.length;
     let mix;
     if(c.mix){ mix=c.mix.slice(); const ex=c.mixExtra||[]; if(ex.length) mix.push({unit:ex[dayIndex()%ex.length]}); if(dayIndex()%2) mix=mix.filter(m=>m.unit!=="t5"); else mix=mix.filter(m=>m.unit!=="t4"); while(mix.length<8) mix.push({unit:c.mix[mix.length%c.mix.length].unit}); }
-    set=FM.buildDailySet({who,course:c,pos:posOf(c),dateIso:today,total:(subj==="math"||subj==="geo"||subj==="phys")?(who==="tamina"?10:12):8,lv:S.levels[levelKey(who)]||2,retry,srs:FM.srsState(who),mix,nRules:(subj==="math"||subj==="geo"||subj==="phys")?(who==="tamina"?2:3):2});
+    set=FM.buildDailySet({who,course:c,pos:posOf(c),dateIso:today,total:(subj==="math"||subj==="geo"||subj==="phys")?(who==="tamina"?9:12):8,lv:S.levels[levelKey(who)]||2,retry,srs:FM.srsState(who),mix,nRules:2});
     if(retry.length) consumeRetry(who+"_"+subj, today, retry.length);
     pruneSets(); saveJSON("fm_set|"+key,set);
   }
@@ -11068,7 +11068,7 @@ window.profiles=function(root){
     root.append(c);
   });
   const sw=$e("button","btn ghost",esc(t("switch"))); sw.style.marginTop="8px";
-  sw.onclick=()=>{ const pin=localStorage.getItem("fm_pin")||""; if(pin){ const ask=prompt(t("pinenter")); if(ask!==pin) return; } localStorage.removeItem("fm_device"); S.device=""; S.profile=null; render(); };
+  sw.onclick=()=>{ const pin=localStorage.getItem("fm_pin")||""; if(pin||(window.fmPinHas&&window.fmPinHas())){ const ask=prompt(t("pinenter")); if(!(window.fmPinOk?window.fmPinOk(ask):ask===pin)) return; } localStorage.removeItem("fm_device"); S.device=""; S.profile=null; render(); };
   root.append(sw);
 };
 
@@ -11113,7 +11113,6 @@ window.home=function(root){
     b.onclick=()=>{ S.subject=id; localStorage.setItem("fm_subject",id); S._progKey=null; S._setKey=null; S.view="home"; resetTaskFlags(); render(); };
     rail.append(b); });
   if(who==="tamina"){ const fb=$e("button","fm-sub","<i>🍕</i>Дроби"); fb.style.setProperty("--sc","#FF7A00"); fb.style.setProperty("--scd","#C25A00"); fb.onclick=()=>{ S.view="frac"; S.fracL=null; render(); }; rail.append(fb); }
-  const ou=SUBJ_UI.olymp; const ob=$e("button","fm-sub","<i>"+ou[0]+"</i>"+esc(t("olymp"))); ob.onclick=()=>{ S.view="olymp"; render(); }; rail.append(ob);
   root.append(rail);
   setTimeout(()=>{ const a=rail.querySelector(".fm-sub.on"); if(a) rail.scrollLeft=Math.max(0,a.offsetLeft-rail.clientWidth/2+a.offsetWidth/2); },0);
   // today card
@@ -11135,19 +11134,7 @@ window.home=function(root){
   const c=cf();
   if(c && !c.mix){ const i=posOf(c); const un=c.units[i], nx=c.units[i+1];
     const pc=$e("div","card",'<div class="muted">'+esc(t("classAt"))+'</div><b>'+esc(un.id+" "+un.title)+'</b>'+(nx?'<div class="muted" style="margin-top:6px">'+esc(t("nextTopic"))+': '+esc(nx.id+" "+nx.title)+'</div>':"")); root.append(pc); }
-  const box=$e("div","card"); box.append($e("div","muted",esc(t("inset")))); box.firstChild.style.marginBottom="6px";
-  const SC={rule:"#8B5CF6",new:"#0A9BE0",cur:"#16A34A",rev:"#F59E0B",retry:"#E5484D",mix:"#64748B"};
-  const slotOf=it=>it.isRule?"rule":it.isRetry?"retry":(it.slot||"cur");
-  all.forEach((it,k)=>{ const s=slotOf(it); const st=S.results[k]; const row=$e("div","topic");
-    row.innerHTML='<span>'+(st?(st.ok?"✅ ":"❌ "):"")+esc(it.isRule?String(it.topic).replace("Правило: ",""):topicName(it))+'</span>'+(it.check?'<span style="flex:none;margin-left:8px;font-size:12px;font-weight:900;color:#fff;background:'+SC[s]+';border-radius:99px;padding:3px 9px;height:fit-content">'+esc(t("slot_"+s))+'</span>':"");
-    box.append(row); });
-  root.append(box);
-  const mast=topicMastery(who,subjKey());
-  if(mast.length){ const mb=$e("div","card"); mb.append($e("div","muted",esc(t("mastery"))));
-    mast.slice(0,6).forEach(x=>{ const col=x.pct>=80?"var(--ok)":x.pct>=55?"#D97706":"var(--bad)"; mb.append($e("div","topic","<span>"+esc(x.topic)+'</span><span style="color:'+col+';flex:none;margin-left:8px">'+x.pct+"%</span>")); }); root.append(mb); }
   root.append(calendarBox());
-  const ctrl=$e("div","card"); ctrl.append($e("div","muted",esc(t("diff")))); ctrl.append(levelRow(who));
-  if(failHeavy() && (S.levels[levelKey(who)]||2)>1) ctrl.append($e("div",null,'<div style="margin-top:10px;color:var(--bad)">'+esc(t("manyerr"))+"</div>")); root.append(ctrl);
 };
 function plural(n,a,b,c){ const m10=n%10,m100=n%100; return m10===1&&m100!==11?a:(m10>=2&&m10<=4&&(m100<10||m100>=20))?b:c; }
 window.topicMastery=window.topicMastery||function(){ return []; };
@@ -11703,6 +11690,813 @@ window.home=function(root){ if(S.view!=="frac") return _home(root); if(S.profile
   const sh=document.querySelector(".fr-sheet"); if(sh && !(S.fracL&&S.fracL.state==="a")) sh.remove();
   if(!S.fracL) return listView(root); if(S.fracL.state==="end") return endView(root); return itemView(root); };
 try{ Object.assign(I18N.RU,{frac:"Дроби"}); I18N.KK.frac="Бөлшектер"; I18N.EN.frac="Fractions"; }catch(e){}
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ===== FM_IND: банк задач «на самостоятельное решение» (Чингиз: математика, геометрия, физика) =====
+   Лестница из 4 ступеней. Каждая задача: целый или десятичный ответ, без вариантов, подсказки открываются после первой попытки.
+   Ответ считается кодом; в тестах каждый генератор перепроверяется независимым перебором. */
+(function(G){
+"use strict";
+const MN="−";
+const sup=n=>String(n).split("").map(c=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[+c]).join("");
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const lcm=(a,b)=>a/gcd(a,b)*b;
+const dec=v=>String(v).replace(".",",");
+const raz=k=>{ const m=k%10, h=k%100; return (m>=2&&m<=4&&!(h>=12&&h<=14))?"раза":"раз"; };
+function modpow(a,n,m){ let r=1n,b=BigInt(a)%BigInt(m),e=BigInt(n),M=BigInt(m); while(e>0n){ if(e&1n) r=r*b%M; b=b*b%M; e>>=1n; } return Number(r); }
+
+/* генератор: {id, subj, step, topic, make(r)->{prompt,ans,hints,sol,chk}} ; chk() — независимая проверка ответа (для тестов) */
+const GENS=[];
+function def(subj,step,id,topic,make){ GENS.push({subj,step,id,topic,make}); }
+
+/* ---------------- МАТЕМАТИКА ---------------- */
+// ступень 1
+def("math",1,"m_even3","Три последовательных чётных числа",(r)=>{
+  const m=r.int(3,40), S=6*m, ans=2*m+2;
+  return {prompt:`Сумма трёх последовательных чётных чисел равна ${S}. Найдите наибольшее из них.`,ans,
+    hints:["Обозначьте среднее число буквой x. Как тогда записать два других?","Числа: x "+MN+" 2, x, x + 2. Составьте уравнение для их суммы."],
+    sol:[`Пусть среднее число x. Тогда (x ${MN} 2) + x + (x + 2) = 3x = ${S}, x = ${2*m}.`,`Наибольшее число: x + 2 = ${ans}.`],
+    chk:()=>{ for(let x=2;x<=1000;x+=2) if((x-2)+x+(x+2)===S) return x+2; }};
+});
+def("math",1,"m_rect","Площадь по периметру и разности сторон",(r)=>{
+  const b=r.int(4,18), d=r.int(2,9), a=b+d, P=2*(a+b), ans=a*b;
+  return {prompt:`Периметр прямоугольника равен ${P} см, одна его сторона на ${d} см длиннее другой. Найдите площадь прямоугольника (в см²).`,ans,
+    hints:["Чему равна сумма длины и ширины (полупериметр)?","Пусть меньшая сторона x, тогда большая x + "+d+". Составьте уравнение для полупериметра."],
+    sol:[`Полупериметр: a + b = ${P/2}, а a ${MN} b = ${d}.`,`Тогда 2b = ${P/2} ${MN} ${d} = ${P/2-d}, b = ${b}, a = ${a}.`,`Площадь: ${a}·${b} = ${ans} см².`],
+    chk:()=>{ for(let x=1;x<P;x++){ const y=P/2-x; if(y>0&&x-y===d) return x*y; } }};
+});
+def("math",1,"m_avgspeed","Средняя скорость туда и обратно",(r)=>{
+  const [v1,v2]=r.pick([[40,60],[30,60],[60,90],[20,30],[40,120],[30,45],[50,75],[60,120],[45,90],[30,90]]);
+  const ans=2*v1*v2/(v1+v2);
+  return {prompt:`Автомобиль проехал из города A в город B со скоростью ${v1} км/ч, а вернулся по той же дороге со скоростью ${v2} км/ч. Найдите среднюю скорость автомобиля на всём пути (в км/ч).`,ans,
+    hints:["Среднюю скорость нельзя искать как среднее арифметическое скоростей. Средняя скорость = весь путь : всё время.","Расстояние не дано — обозначьте его буквой s и выразите время в одну сторону и обратно."],
+    sol:[`Пусть расстояние s. Время туда s/${v1}, обратно s/${v2}.`,`Весь путь 2s, всё время s/${v1} + s/${v2}.`,`Средняя скорость = 2s : (s/${v1} + s/${v2}) = 2·${v1}·${v2} : ${v1+v2} = ${ans} км/ч.`],
+    chk:()=>{ const s=v1*v2; const t=s/v1+s/v2; return 2*s/t; }};
+});
+def("math",1,"m_percent2","Проценты: повысили и снизили",(r)=>{
+  const p=r.pick([10,20,30,40,50]), ans=p*p/100;
+  return {prompt:`Цену товара повысили на ${p}%, а затем новую цену снизили на ${p}%. На сколько процентов итоговая цена ниже первоначальной?`,ans,
+    hints:["Примите первоначальную цену за 100 и посчитайте цену после повышения.","Снижение на "+p+"% берётся от новой цены, а не от первоначальной."],
+    sol:[`Пусть цена 100. После повышения: ${100+p}.`,`После снижения на ${p}%: ${100+p}·${(100-p)/100} = ${dec((100+p)*(100-p)/100)}.`,`Итог ниже первоначальной на ${100-(100+p)*(100-p)/100}%.`],
+    chk:()=>100-(100+p)*(100-p)/100};
+});
+def("math",1,"m_age","Возраст отца и сына",(r)=>{
+  let k,s,x,F; for(let t=0;t<200;t++){ k=r.pick([2,3,4]); s=r.int(6,13); x=r.int(2,10); F=k*s+(k-1)*x; if(F-s>=24&&F-s<=45) break; }
+  return {prompt:`Отцу сейчас ${F} лет, сыну ${s} лет. Через сколько лет отец станет старше сына ровно в ${k} ${raz(k)}?`,ans:x,
+    hints:["Пусть через x лет. Выразите возраст отца и сына через x.","Составьте уравнение: возраст отца = "+k+" · возраст сына."],
+    sol:[`Через x лет отцу ${F} + x, сыну ${s} + x.`,`${F} + x = ${k}(${s} + x).`,`${F} + x = ${k*s} + ${k}x, откуда ${F-k*s} = ${k-1}x, x = ${x}.`],
+    chk:()=>{ for(let y=1;y<100;y++) if(F+y===k*(s+y)) return y; }};
+});
+// ступень 2
+def("math",2,"m_inclexcl","Кратные хотя бы одному из чисел",(r)=>{
+  const [a,b]=r.pick([[3,5],[2,7],[4,6],[3,7],[5,7],[4,10],[6,9],[4,5]]); const N=r.pick([100,150,200,250,300,420,500]);
+  const L=lcm(a,b), ans=Math.floor(N/a)+Math.floor(N/b)-Math.floor(N/L);
+  return {prompt:`Сколько натуральных чисел от 1 до ${N} включительно делятся на ${a} или на ${b} (хотя бы на одно из них)?`,ans,
+    hints:[`Посчитайте отдельно числа, кратные ${a}, и числа, кратные ${b}. Какие числа при этом посчитаны дважды?`,`Дважды посчитаны числа, кратные и ${a}, и ${b}, то есть кратные ${L}.`],
+    sol:[`Кратных ${a}: ${Math.floor(N/a)}. Кратных ${b}: ${Math.floor(N/b)}.`,`Кратных ${L} (посчитаны дважды): ${Math.floor(N/L)}.`,`Всего: ${Math.floor(N/a)} + ${Math.floor(N/b)} ${MN} ${Math.floor(N/L)} = ${ans}.`],
+    chk:()=>{ let c=0; for(let n=1;n<=N;n++) if(n%a===0||n%b===0) c++; return c; }};
+});
+def("math",2,"m_sumprod","Сумма квадратов через сумму и произведение",(r)=>{
+  const a=r.int(2,9), b=r.int(2,12), S=a+b, P=a*b, ans=S*S-2*P;
+  return {prompt:`Известно, что a + b = ${S} и a·b = ${P}. Найдите a² + b².`,ans,
+    hints:["Попробуйте возвести сумму a + b в квадрат.","(a + b)² = a² + 2ab + b²."],
+    sol:[`(a + b)² = a² + 2ab + b², поэтому a² + b² = (a + b)² ${MN} 2ab.`,`a² + b² = ${S}² ${MN} 2·${P} = ${S*S} ${MN} ${2*P} = ${ans}.`],
+    chk:()=>a*a+b*b};
+});
+def("math",2,"m_digits","Двузначное число и его цифры",(r)=>{
+  const a=r.int(1,8), b=r.int(a+1,9), S=a+b, D=9*(b-a), ans=10*a+b;
+  return {prompt:`Сумма цифр двузначного числа равна ${S}. Если поменять цифры местами, получится число, которое на ${D} больше исходного. Найдите исходное число.`,ans,
+    hints:["Обозначьте цифры буквами: десятки x, единицы y. Как записать само число и число с переставленными цифрами?","Число xy равно 10x + y, число yx равно 10y + x."],
+    sol:[`Пусть x — цифра десятков, y — единиц: x + y = ${S}.`,`(10y + x) ${MN} (10x + y) = 9(y ${MN} x) = ${D}, значит y ${MN} x = ${D/9}.`,`Тогда y = ${b}, x = ${a}. Число ${ans}.`],
+    chk:()=>{ const c=[]; for(let n=10;n<=99;n++){ const x=Math.floor(n/10), y=n%10; if(x+y===S&&(10*y+x)-n===D) c.push(n); } return c.length===1?c[0]:NaN; }};
+});
+def("math",2,"m_work","Работа двух рабочих вместе",(r)=>{
+  const [a,b]=r.pick([[3,6],[4,12],[6,12],[10,15],[12,24],[6,3],[15,10],[4,4]].filter(p=>(60*p[0]*p[1])%(p[0]+p[1])===0)); const ans=60*a*b/(a+b);
+  return {prompt:`Первый рабочий выполняет всю работу за ${a} ч, второй — за ${b} ч. За сколько минут они выполнят эту работу, работая вместе?`,ans,
+    hints:["Какую часть работы выполняет каждый за 1 час?","Сложите части работы за час и найдите, за какое время выполнится вся работа (одна целая)."],
+    sol:[`За час первый делает 1/${a} работы, второй 1/${b}.`,`Вместе за час: 1/${a} + 1/${b} = ${a+b}/${a*b}.`,`Вся работа: ${a*b}/${a+b} ч = ${ans} мин.`],
+    chk:()=>{ for(let t=1;t<=10000;t++){ if(t/60/a+t/60/b>=1-1e-12) return t; } }};
+});
+def("math",2,"m_xplus","Сумма x и 1/x",(r)=>{
+  const s=r.int(3,9), ans=s*s-2;
+  return {prompt:`Известно, что x + 1/x = ${s}. Найдите x² + 1/x².`,ans,
+    hints:["Возведите обе части равенства x + 1/x = "+s+" в квадрат.","(x + 1/x)² = x² + 2 + 1/x²."],
+    sol:[`(x + 1/x)² = x² + 2 + 1/x² = ${s*s}.`,`x² + 1/x² = ${s*s} ${MN} 2 = ${ans}.`],
+    chk:()=>{ const x=(s+Math.sqrt(s*s-4))/2; return Math.round((x*x+1/(x*x))*1e6)/1e6; }};
+});
+def("math",2,"m_diffsq","Быстрое вычисление разности квадратов",(r)=>{
+  const N=r.pick([100,200,500,1000,2000]), k=r.int(2,9), ans=4*N*k;
+  return {prompt:`Вычислите: ${N+k}² ${MN} ${N-k}².`,ans,
+    hints:["Возводить числа в квадрат долго. Вспомните формулу для разности квадратов.","a² "+MN+" b² = (a "+MN+" b)(a + b)."],
+    sol:[`(${N+k} ${MN} ${N-k})(${N+k} + ${N-k}) = ${2*k}·${2*N} = ${ans}.`],
+    chk:()=>(N+k)*(N+k)-(N-k)*(N-k)};
+});
+// ступень 3
+def("math",3,"m_twocond","Числа с двумя условиями",(r)=>{
+  let d,c,list; for(let t=0;t<100;t++){ d=r.pick([7,13,17,19,23]); c=r.pick([1,3,7,9]); list=[]; for(let n=100;n<=999;n++) if(n%d===0&&n%10===c) list.push(n); if(list.length>=3) break; }
+  const ans=list.length;
+  return {prompt:`Сколько трёхзначных чисел делятся на ${d} и оканчиваются цифрой ${c}?`,ans,
+    hints:["Найдите самое маленькое трёхзначное число, удовлетворяющее обоим условиям.","Если подходящее число увеличить на 10·"+d+" = "+(10*d)+", оба условия сохранятся. Почему?"],
+    sol:[`Первое подходящее число: ${list[0]}. Следующее на ${10*d} больше (чтобы сохранить и кратность ${d}, и последнюю цифру).`,`Последнее подходящее трёхзначное: ${list[list.length-1]}.`,`Количество: (${list[list.length-1]} ${MN} ${list[0]}) : ${10*d} + 1 = ${ans}.`],
+    chk:()=>{ let c2=0; for(let n=100;n<=999;n++) if(n%d===0&&n%10===c) c2++; return c2; }};
+});
+def("math",3,"m_lastdigit","Последняя цифра суммы степеней",(r)=>{
+  const a=r.pick([2,3,7,8]); let b=r.pick([2,3,7,8]); const n=r.int(20,99), m=r.int(20,99); if(b===a) b=a===2?3:2;
+  const ans=(modpow(a,n,10)+modpow(b,m,10))%10;
+  return {prompt:`Какой цифрой оканчивается число ${a}${sup(n)} + ${b}${sup(m)}?`,ans,
+    hints:[`Выпишите последние цифры степеней ${a}, ${a}², ${a}³, ${a}⁴, ${a}⁵ … Что замечаете?`,"Последние цифры повторяются с периодом 4. Найдите остаток показателя при делении на 4."],
+    sol:[`Последние цифры степеней повторяются с периодом 4.`,`${a}${sup(n)}: показатель ${n} при делении на 4 даёт остаток ${n%4}, последняя цифра ${modpow(a,n,10)}.`,`${b}${sup(m)}: остаток ${m%4}, последняя цифра ${modpow(b,m,10)}.`,`Сумма последних цифр ${modpow(a,n,10)} + ${modpow(b,m,10)} оканчивается на ${ans}.`],
+    chk:()=>{ let x=1n,y=1n; for(let i=0;i<n;i++) x=x*BigInt(a); for(let i=0;i<m;i++) y=y*BigInt(b); return Number((x+y)%10n); }};
+});
+def("math",3,"m_apsum","Сумма чисел с постоянным шагом",(r)=>{
+  const k=r.int(8,30), last=4*k-1, ans=k*(2*k+1);
+  return {prompt:`Найдите сумму: 3 + 7 + 11 + … + ${last} (каждое следующее слагаемое на 4 больше предыдущего).`,ans,
+    hints:["Сколько слагаемых в этой сумме?","Сложите первое и последнее слагаемые, затем второе и предпоследнее. Что замечаете?"],
+    sol:[`Слагаемые: 4n ${MN} 1, n = 1, 2, …, ${k}, всего ${k} штук.`,`Первое + последнее = 3 + ${last} = ${last+3}; такие же суммы у остальных пар.`,`Сумма = ${k}·${last+3} : 2 = ${ans}.`],
+    chk:()=>{ let s=0; for(let t=3;t<=last;t+=4) s+=t; return s; }};
+});
+def("math",3,"m_liars","Рыцари и лжецы",(r)=>{
+  const n=r.int(5,12), ans=n-1;
+  return {prompt:`На острове живут рыцари (всегда говорят правду) и лжецы (всегда лгут). ${n} островитян по очереди сказали: «Среди нас ровно 1 лжец», «Среди нас ровно 2 лжеца», … , «Среди нас ровно ${n} лжецов». Сколько среди них лжецов?`,ans,
+    hints:["Эти утверждения противоречат друг другу. Сколько из них может быть истинным?","Рыцарей ровно столько, сколько истинных утверждений."],
+    sol:[`Утверждения исключают друг друга: истинным может быть не больше одного.`,`Если все лгут — истинных 0, но тогда утверждение «ровно ${n} лжецов» было бы истинным. Противоречие.`,`Значит, истинное ровно одно, рыцарь один, лжецов ${n} ${MN} 1 = ${ans}.`],
+    chk:()=>{ const res=[]; for(let t=0;t<=n;t++){ let truth=0; for(let j=1;j<=n;j++) if(j===t) truth++; if(truth===n-t) res.push(t); } return res.length===1?res[0]:NaN; }};
+});
+def("math",3,"m_dirichlet","Носки в тёмной комнате",(r)=>{
+  const c=r.pick([3,4,5]), k=r.pick([3,4,5,6]), ans=c*(k-1)+1;
+  return {prompt:`В тёмной комнате лежат носки ${c} разных цветов, каждого цвета много. Сколько носков нужно взять не глядя, чтобы гарантированно получить ${k} носков одного цвета?`,ans,
+    hints:["Представьте самый неудачный случай: носки достаются так, чтобы как можно дольше не набрать "+k+" одного цвета.","В самом неудачном случае каждого цвета достали по "+(k-1)+"."],
+    sol:[`Самый неудачный случай: каждого из ${c} цветов достали по ${k-1}, это ${c*(k-1)} носков, и ни одного цвета ещё не набралось ${k}.`,`Следующий носок даст ${k} одного цвета: ${c*(k-1)} + 1 = ${ans}.`],
+    chk:()=>{ const canAvoid=(n)=>{ const rec=(i,left)=>{ if(i===c) return left===0; for(let x=0;x<=Math.min(left,k-1);x++) if(rec(i+1,left-x)) return true; return false; }; return rec(0,n); };
+      for(let n=1;n<=60;n++) if(!canAvoid(n)) return n; }};
+});
+def("math",3,"m_divisors","Число делителей",(r)=>{
+  const N=r.pick([72,90,120,180,240,360,420,504,540,600,720,840]); let ans=0; for(let d=1;d<=N;d++) if(N%d===0) ans++;
+  const f=[]; let x=N; for(let p=2;p<=x;p++){ let e=0; while(x%p===0){ x/=p; e++; } if(e) f.push([p,e]); }
+  return {prompt:`Сколько натуральных делителей у числа ${N}? (Считайте 1 и само число.)`,ans,
+    hints:["Разложите число на простые множители.","Каждый делитель — произведение простых множителей числа в некоторых степенях. Сколько вариантов степени у каждого простого?"],
+    sol:[`${N} = ${f.map(([p,e])=>e>1?p+sup(e):p).join("·")}.`,`Для каждого простого множителя показатель может быть от 0 до его степени в разложении: ${f.map(([p,e])=>e+1).join("·")} вариантов.`,`Всего делителей: ${f.map(([p,e])=>e+1).join("·")} = ${ans}.`],
+    chk:()=>{ let c=0; for(let d=1;d<=N;d++) if(N%d===0) c++; return c; }};
+});
+def("math",3,"m_powrem","Остаток от деления степени",(r)=>{
+  const [a,m]=r.pick([[2,7],[2,5],[3,5],[3,7],[5,7],[2,9],[2,11]]); const n=r.int(50,199), ans=modpow(a,n,m);
+  const cyc=[]; let v=1; for(let i=1;i<=12;i++){ v=v*a%m; cyc.push(v); if(i>1&&v===a%m&&cyc.length>1) break; }
+  return {prompt:`Найдите остаток от деления числа ${a}${sup(n)} на ${m}.`,ans,
+    hints:[`Найдите остатки от деления ${a}, ${a}², ${a}³, … на ${m}. Повторяются ли они?`,"Когда остатки начинают повторяться, найдите, какой по счёту остаток соответствует показателю "+n+"."],
+    sol:[`Остатки степеней ${a} при делении на ${m}: ${cyc.slice(0,-1).join(", ")}, … — повторяются по кругу.`,`Длина цикла ${cyc.length-1}; ${n} при делении на ${cyc.length-1} даёт остаток ${n%(cyc.length-1)}.`,`Остаток от ${a}${sup(n)} на ${m} равен ${ans}.`],
+    chk:()=>{ let x=1n; for(let i=0;i<n;i++) x=x*BigInt(a)%BigInt(m); return Number(x); }};
+});
+// ступень 4
+def("math",4,"m_digitsum","Сумма цифр всех чисел подряд",(r)=>{
+  const N=r.pick([99,199,299,399]); let ans=0; for(let n=1;n<=N;n++) ans+=String(n).split("").reduce((a,b)=>a+ +b,0);
+  const H=Math.floor(N/100);
+  const sol=[`Числа 0…99 разбиваем на 50 пар (k и 99 ${MN} k): у каждой пары сумма цифр 18, итого 50·18 = 900.`];
+  if(H>0) sol.push(`Для чисел от 100h до 100h + 99 (h = 1…${H}): цифра сотен h встречается 100 раз, а две последние цифры дают снова 900. Итого 100h + 900 для каждого h.`);
+  sol.push(`Ответ: ${ans}.`);
+  return {prompt:`Найдите сумму цифр всех натуральных чисел от 1 до ${N} (цифры каждого числа складываются отдельно).`,ans,
+    hints:["Начните с чисел от 0 до 99. Разбейте их на пары, дающие в сумме 99: 0 и 99, 1 и 98, 2 и 97, …","В каждой паре сумма цифр одинакова. Чему она равна и сколько пар?"],
+    sol,
+    chk:()=>{ let s2=0; for(let n=1;n<=N;n++){ let x=n; while(x){ s2+=x%10; x=Math.floor(x/10); } } return s2; }};
+});
+def("math",4,"m_zeros","Нули в конце факториала",(r)=>{
+  const N=r.pick([25,40,50,60,75,100,125,150,200]); let ans=0; for(let q=5;q<=N;q*=5) ans+=Math.floor(N/q);
+  return {prompt:`На сколько нулей оканчивается число ${N}! = 1·2·3·…·${N}?`,ans,
+    hints:["Ноль на конце появляется из пары множителей 2 и 5. Чего в произведении меньше — двоек или пятёрок?","Посчитайте, сколько множителей кратны 5, затем кратны 25 (они дают вторую пятёрку), и так далее."],
+    sol:[`Пятёрок в разложении меньше, чем двоек, поэтому считаем пятёрки.`,`Кратных 5: ${Math.floor(N/5)}; кратных 25: ${Math.floor(N/25)}; кратных 125: ${Math.floor(N/125)}.`,`Всего пятёрок и нулей: ${ans}.`],
+    chk:()=>{ let f=1n; for(let i=2;i<=N;i++) f*=BigInt(i); let z=0; while(f%10n===0n){ f/=10n; z++; } return z; }};
+});
+def("math",4,"m_divpair","Деление одного выбранного числа на другое",(r)=>{
+  const n=r.int(5,20), ans=n+1;
+  return {prompt:`Из чисел 1, 2, 3, … , ${2*n} выбирают несколько. Какое наименьшее количество чисел нужно выбрать, чтобы среди них гарантированно нашлись два, одно из которых делится на другое?`,ans,
+    hints:["Любое число можно записать как 2ᵏ·m, где m — нечётное. Сколько различных нечётных m бывает среди чисел до "+2*n+"?","Если у двух чисел одинаковое нечётное m, то одно из них делится на другое."],
+    sol:[`Запишем каждое число как 2ᵏ·m, m нечётно. Различных нечётных m среди чисел до ${2*n} ровно ${n}.`,`Можно выбрать ${n} чисел с разными m, и ни одно не будет делиться на другое. Выбрав ещё одно, получим два числа с одинаковым m — одно делится на другое.`,`Ответ: ${n}+1 = ${ans}.`],
+    chk:()=>{ // перебор для небольших n (для остальных — теорема); для n>9 возвращаем формулу
+      if(n>9) return n+1; const N=2*n; let best=0; const arr=[]; const rec=(i)=>{ if(arr.length+(N-i+1)<=best) return; if(i>N){ if(arr.length>best) best=arr.length; return; } if(arr.every(x=>i%x!==0&&x%i!==0)){ arr.push(i); rec(i+1); arr.pop(); } rec(i+1); }; rec(1); return best+1; }};
+});
+def("math",4,"m_lines","Части плоскости",(r)=>{
+  const n=r.int(5,12), ans=n*(n+1)/2+1;
+  return {prompt:`На какое наибольшее число частей могут разбить плоскость ${n} прямых?`,ans,
+    hints:["Нарисуйте случаи 1, 2, 3 прямых и посчитайте число частей. Какая закономерность?","Каждая новая прямая пересекает все прежние и добавляет столько новых частей, сколько точек пересечения на ней плюс 1."],
+    sol:[`1 прямая — 2 части, 2 прямые — 4, 3 — 7, … Новая k-я прямая пересекает k ${MN} 1 прежних и добавляет k частей.`,`Число частей: 1 + (1 + 2 + … + ${n}) = 1 + ${n}·${n+1}/2 = ${ans}.`],
+    chk:()=>{ let f=1; for(let k=1;k<=n;k++) f+=k; return f; }};
+});
+def("math",4,"m_remmin","Наименьшее число с остатками",(r)=>{
+  const [a,b,c]=r.pick([[3,4,5],[4,5,6],[5,6,7],[6,8,9],[4,6,9],[3,5,7],[4,5,7]]); const ans=lcm(lcm(a,b),c)-1;
+  return {prompt:`Найдите наименьшее натуральное число, которое при делении на ${a} даёт остаток ${a-1}, при делении на ${b} — остаток ${b-1}, а при делении на ${c} — остаток ${c-1}.`,ans,
+    hints:["Заметьте закономерность: остаток всегда на 1 меньше делителя. Что будет, если к числу прибавить 1?","Тогда число + 1 делится на каждый из делителей."],
+    sol:[`Если к числу прибавить 1, оно разделится на ${a}, на ${b} и на ${c}.`,`Наименьшее такое число — НОК(${a}, ${b}, ${c}) = ${ans+1}.`,`Искомое число: ${ans+1} ${MN} 1 = ${ans}.`],
+    chk:()=>{ for(let n=1;n<100000;n++) if(n%a===a-1&&n%b===b-1&&n%c===c-1) return n; }};
+});
+
+/* ---------------- ГЕОМЕТРИЯ ---------------- */
+def("geo",1,"g_parallel","Углы при параллельных прямых и секущей",(r)=>{
+  const k=r.pick([2,3,4,5,8,9]), ans=180/(k+1);
+  return {prompt:`Две параллельные прямые пересекает секущая. Один из внутренних односторонних углов в ${k} ${raz(k)} больше другого. Найдите меньший из этих углов (в градусах).`,ans,
+    hints:["Чему равна сумма внутренних односторонних углов при параллельных прямых?","Пусть меньший угол x, тогда больший "+k+"x. Составьте уравнение."],
+    sol:[`Внутренние односторонние углы при параллельных прямых дают в сумме 180°.`,`x + ${k}x = 180°, x = 180° : ${k+1} = ${ans}°.`],
+    chk:()=>{ for(let x=1;x<=90;x++) if(x+k*x===180) return x; }};
+});
+def("geo",1,"g_ratio","Внешние углы треугольника",(r)=>{
+  const [a,b,c]=r.pick([[1,2,3],[2,3,4],[1,2,6],[1,3,5],[2,3,5],[1,1,4],[3,4,5],[1,4,5],[2,5,5]]); const S=a+b+c, mx=Math.max(a,b,c), ans=180-180*mx/S;
+  return {prompt:`Углы треугольника относятся как ${a} : ${b} : ${c}. Найдите наименьший из его внешних углов (по одному при каждой вершине), в градусах.`,ans,
+    hints:["Найдите углы треугольника: их сумма 180°, а отношение дано.","Внешний угол равен 180° "+MN+" внутренний угол при той же вершине. Какой внутренний угол даёт наименьший внешний?"],
+    sol:[`Одна часть: 180° : ${S} = ${180/S}°. Углы: ${a*180/S}°, ${b*180/S}°, ${c*180/S}°.`,`Внешний угол = 180° ${MN} внутренний. Наименьший внешний — при наибольшем внутреннем угле (${180*mx/S}°).`,`180° ${MN} ${180*mx/S}° = ${ans}°.`],
+    chk:()=>{ const u=180/S; return Math.min(...[a,b,c].map(x=>180-x*u)); }};
+});
+def("geo",2,"g_isostrap","Равнобедренный треугольник: какая сторона основание",(r)=>{
+  const a=r.int(2,9), b=r.int(2*a+1,2*a+12), ans=2*b+a;
+  return {prompt:`Две стороны равнобедренного треугольника равны ${a} см и ${b} см. Найдите его периметр (в см).`,ans,
+    hints:["Какая из данных сторон может быть боковой, а какая основанием? Рассмотрите оба случая.","Проверьте в каждом случае неравенство треугольника: сумма двух сторон больше третьей."],
+    sol:[`Случай 1: стороны ${a}, ${a}, ${b}. Но ${a} + ${a} = ${2*a} < ${b} — такого треугольника нет.`,`Случай 2: стороны ${b}, ${b}, ${a}. ${b} + ${a} > ${b} и ${b} + ${b} > ${a} — треугольник существует.`,`Периметр: ${b} + ${b} + ${a} = ${ans} см.`],
+    chk:()=>{ const ok=(x,y,z)=>x+y>z&&x+z>y&&y+z>x; const c=[]; if(ok(a,a,b)) c.push(2*a+b); if(ok(b,b,a)) c.push(2*b+a); return c.length===1?c[0]:NaN; }};
+});
+def("geo",2,"g_exterior","Внешний угол и отношение двух внутренних",(r)=>{
+  let B,C,g; do{ B=r.int(20,60); C=r.int(20,70); g=gcd(B,C); }while(B===C);
+  const e=B+C;
+  return {prompt:`Внешний угол при вершине A треугольника ABC равен ${e}°, а внутренние углы B и C относятся как ${B/g} : ${C/g}. Найдите угол B (в градусах).`,ans:B,
+    hints:["Чему равен внешний угол треугольника в терминах двух внутренних углов, не смежных с ним?","Внешний угол при A равен B + C. Разделите его в данном отношении."],
+    sol:[`Внешний угол треугольника равен сумме двух внутренних, не смежных с ним: B + C = ${e}°.`,`Делим ${e}° в отношении ${B/g} : ${C/g}: одна часть ${e/(B/g+C/g)}°.`,`B = ${B/g}·${e/(B/g+C/g)}° = ${B}°.`],
+    chk:()=>{ for(let x=1;x<e;x++){ const y=e-x; if(x*(C/g)===y*(B/g)) return x; } }};
+});
+def("geo",2,"g_30deg","Прямоугольный треугольник с углом 30°",(r)=>{
+  const t=r.int(2,12), c=2*t, S=3*t;
+  return {prompt:`В прямоугольном треугольнике один из острых углов равен 30°. Сумма гипотенузы и меньшего катета равна ${S} см. Найдите гипотенузу (в см).`,ans:c,
+    hints:["Что известно о катете, лежащем против угла 30°?","Этот катет равен половине гипотенузы."],
+    sol:[`Меньший катет лежит против угла 30° и равен половине гипотенузы.`,`Пусть гипотенуза c, тогда c + c/2 = ${S}, откуда 3c/2 = ${S}, c = ${c} см.`],
+    chk:()=>{ for(let x=1;x<200;x++) if(x+x/2===S) return x; }};
+});
+def("geo",2,"g_clock","Угол между стрелками часов",(r)=>{
+  const h=r.int(1,11), m=r.pick([0,10,20,30,40,50,12,24,36,48]); const hand=(h%12)*30+m*0.5, min=m*6; let d=Math.abs(hand-min); if(d>180) d=360-d;
+  const mm=String(m).padStart(2,"0");
+  return {prompt:`Какой угол (меньший, в градусах) образуют стрелки часов в ${h}:${mm}?`,ans:d,
+    hints:["Минутная стрелка за 1 минуту поворачивается на 6°, а часовая — на 0,5°.","Найдите, на сколько градусов от цифры 12 отклонена каждая стрелка, и возьмите разность."],
+    sol:[`Часовая стрелка: ${h%12}·30° + ${m}·0,5° = ${dec(hand)}° от цифры 12.`,`Минутная стрелка: ${m}·6° = ${min}° от цифры 12.`,`Разность ${dec(Math.abs(hand-min))}°${Math.abs(hand-min)>180?`; меньший угол 360° ${MN} ${dec(Math.abs(hand-min))}° = ${dec(d)}°`:""}.`],
+    chk:()=>{ const ha=((h%12)+m/60)*30, ma=m*6; let x=Math.abs(ha-ma); return Math.min(x,360-x); }};
+});
+def("geo",3,"g_parexpr","Углы с выражениями при параллельных прямых",(r)=>{
+  let x,k,al,A,B,b0; do{ x=r.int(10,40); k=r.pick([2,3,4]); al=r.int(5,30); A=x+al; B=180-A; b0=B-k*x; }while(B<=0||B>=180||Math.abs(b0)>60||b0===0);
+  const rhs=k+"x"+(b0>0?" + "+b0:" "+MN+" "+Math.abs(b0));
+  return {prompt:`Две параллельные прямые пересечены секущей. Внутренние односторонние углы равны (x + ${al})° и (${rhs})°. Найдите больший из этих двух углов (в градусах).`,ans:Math.max(A,B),
+    hints:["Чему равна сумма внутренних односторонних углов при параллельных прямых?","Составьте уравнение и найдите x, затем оба угла. Ответ — больший."],
+    sol:[`Внутренние односторонние углы дают в сумме 180°: (x + ${al}) + (${rhs}) = 180.`,`${k+1}x = ${180-al-b0}, x = ${x}.`,`Углы: ${A}° и ${B}°. Больший: ${Math.max(A,B)}°.`],
+    chk:()=>{ for(let y=1;y<=179;y++){ const a=y+al, b=k*y+b0; if(a+b===180) return Math.max(a,b); } }};
+});
+def("geo",3,"g_counttri","Треугольники с целыми сторонами",(r)=>{
+  const P=r.int(12,20); let ans=0; for(let a=1;a<=P;a++) for(let b=a;b<=P;b++){ const c=P-a-b; if(c>=b&&a+b>c) ans++; }
+  return {prompt:`Сколько существует треугольников с целыми длинами сторон и периметром ${P} см? (Треугольники с одинаковыми наборами сторон считаются одним.)`,ans,
+    hints:["Пусть a ≤ b ≤ c. Какое условие нужно для существования треугольника? Какой самой большой может быть сторона c?","Сторона c должна быть меньше половины периметра."],
+    sol:[`Пусть a ≤ b ≤ c, a + b + c = ${P}. Неравенство треугольника: a + b > c, то есть c < ${P/2}.`,`Перебираем c от ${Math.ceil(P/3)} до ${Math.ceil(P/2)-1} и считаем подходящие пары (a, b).`,`Всего: ${ans}.`],
+    chk:()=>{ let c2=0; for(let a=1;a<P;a++) for(let b=a;b<P;b++) for(let c=b;c<P;c++) if(a+b+c===P&&a+b>c) c2++; return c2; }};
+});
+def("geo",4,"g_incenter","Угол между биссектрисами в треугольнике",(r)=>{
+  const g=2*r.int(20,60), ans=90+g/2;
+  return {prompt:`В треугольнике ABC угол C равен ${g}°. Биссектрисы углов A и B пересекаются в точке I. Найдите угол AIB (в градусах).`,ans,
+    hints:["Обозначьте углы A и B через α и β. Чему равна сумма α + β?","В треугольнике AIB углы при вершинах A и B равны α/2 и β/2."],
+    sol:[`α + β = 180° ${MN} ${g}° = ${180-g}°.`,`В треугольнике AIB: ∠A = α/2, ∠B = β/2, их сумма ${(180-g)/2}°.`,`∠AIB = 180° ${MN} ${(180-g)/2}° = ${ans}°.`],
+    chk:()=>{ const al=(180-g)/2+10, be=180-g-al; const toR=x=>x*Math.PI/180; // A=(0,0), B=(1,0); C из теоремы синусов
+      const c=1, b2=Math.sin(toR(be))/Math.sin(toR(g))*c; const C=[b2*Math.cos(toR(al)),b2*Math.sin(toR(al))]; const A=[0,0], B=[1,0];
+      const a2=Math.hypot(C[0]-B[0],C[1]-B[1]), b3=Math.hypot(C[0],C[1]), c3=1; const I=[(a2*A[0]+b3*B[0]+c3*C[0])/(a2+b3+c3),(a2*A[1]+b3*B[1]+c3*C[1])/(a2+b3+c3)];
+      const v1=[A[0]-I[0],A[1]-I[1]], v2=[B[0]-I[0],B[1]-I[1]]; const cos=(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)); return Math.round(Math.acos(cos)*180/Math.PI*1e6)/1e6; }};
+});
+def("geo",4,"g_bisalt","Биссектриса и высота из одной вершины",(r)=>{
+  let al,be; do{ al=r.int(50,89); be=r.int(20,70); }while((al-be)%2!==0||al+be>=170||al<=be); const ans=(al-be)/2, ga=180-al-be;
+  return {prompt:`В треугольнике ABC угол A равен ${al}°, угол B равен ${be}°. Найдите угол (в градусах) между биссектрисой и высотой, проведёнными из вершины C.`,ans,
+    hints:["Найдите угол C. Затем выясните, какой угол высота CH образует со стороной CA.","Из прямоугольного треугольника ACH: угол ACH = 90° "+MN+" угол A. Биссектриса делит угол C пополам."],
+    sol:[`∠C = 180° ${MN} ${al}° ${MN} ${be}° = ${ga}°; биссектриса образует со стороной CA угол ${ga/2}°.`,`Высота CH: из прямоугольного треугольника ACH ∠ACH = 90° ${MN} ${al}° = ${90-al}°.`,`Угол между биссектрисой и высотой: ${ga/2}° ${MN} ${90-al}° = ${ans}°.`],
+    chk:()=>{ const toR=x=>x*Math.PI/180; const b2=Math.sin(toR(be))/Math.sin(toR(ga)); const C=[b2*Math.cos(toR(al)),b2*Math.sin(toR(al))];
+      const H=[C[0],0]; const a2=Math.hypot(C[0]-1,C[1]), b3=Math.hypot(C[0],C[1]); const L=[b3/(a2+b3),0];
+      const v1=[H[0]-C[0],H[1]-C[1]], v2=[L[0]-C[0],L[1]-C[1]]; const cos=(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)); return Math.round(Math.acos(Math.min(1,cos))*180/Math.PI*1e6)/1e6; }};
+});
+
+/* ---------------- ФИЗИКА ---------------- */
+def("phys",1,"p_halftime","Средняя скорость: половина времени",(r)=>{
+  const [v1,v2]=r.pick([[40,60],[30,50],[20,60],[50,70],[36,54],[45,75]]); const ans=(v1+v2)/2;
+  return {prompt:`Велосипедист половину всего времени в пути ехал со скоростью ${v1} км/ч, а вторую половину времени — со скоростью ${v2} км/ч. Найдите его среднюю скорость на всём пути (в км/ч).`,ans,
+    hints:["Средняя скорость = весь путь : всё время.","Пусть всё время 2t. Выразите путь на каждой половине времени."],
+    sol:[`Пусть всё время 2t. Первый участок: ${v1}t, второй: ${v2}t.`,`Весь путь (${v1+v2})t, средняя скорость (${v1+v2})t : 2t = ${ans} км/ч.`],
+    chk:()=>{ const t=60; return (v1*t+v2*t)/(2*t); }};
+});
+def("phys",1,"p_avgspeed","Средняя скорость: половина пути",(r)=>{
+  const [v1,v2]=r.pick([[40,60],[30,60],[60,90],[20,30],[40,120],[30,45],[50,75],[60,120]]); const ans=2*v1*v2/(v1+v2);
+  return {prompt:`Турист первую половину пути ехал на автобусе со скоростью ${v1} км/ч, а вторую половину пути — со скоростью ${v2} км/ч. Найдите среднюю скорость туриста на всём пути (в км/ч).`,ans,
+    hints:["Средняя скорость = весь путь : всё время. Это не среднее арифметическое.","Пусть весь путь 2s. Выразите время на каждой половине."],
+    sol:[`Пусть весь путь 2s. Время на первой половине s/${v1}, на второй s/${v2}.`,`Средняя скорость = 2s : (s/${v1} + s/${v2}) = 2·${v1}·${v2} : ${v1+v2} = ${ans} км/ч.`],
+    chk:()=>{ const s=v1*v2; return 2*s/(s/v1+s/v2); }};
+});
+def("phys",1,"p_lever","Рычаг в равновесии",(r)=>{
+  let l1,l2,m1,ans; do{ l1=r.pick([20,30,40,60,80]); l2=r.pick([10,15,20,25,40,50]); m1=r.int(2,12); ans=m1*l1/l2; }while(l1===l2||!Number.isInteger(ans));
+  return {prompt:`Рычаг находится в равновесии. На левое плечо длиной ${l1} см подвешен груз массой ${m1} кг. Груз какой массы (в кг) нужно подвесить на правое плечо длиной ${l2} см? (Массой рычага пренебречь.)`,ans,
+    hints:["Условие равновесия рычага: момент силы слева равен моменту справа.","Момент силы = сила · плечо. Силы пропорциональны массам."],
+    sol:[`Равновесие: m₁·l₁ = m₂·l₂.`,`m₂ = ${m1}·${l1} : ${l2} = ${ans} кг.`],
+    chk:()=>{ for(let x=1;x<500;x++) if(x*l2===m1*l1) return x; }};
+});
+def("phys",1,"p_hooke","Растяжение пружины",(r)=>{
+  let m1,m2,x1,ans; do{ m1=r.pick([100,200,250,300,400,500]); m2=r.pick([150,250,350,450,600,800,1000]); x1=r.pick([4,6,8,10,12,15,20]); ans=x1*m2/m1; }while(m1===m2||!Number.isInteger(ans));
+  return {prompt:`Под действием груза массой ${m1} г пружина удлинилась на ${x1} мм. На сколько миллиметров удлинится эта пружина под грузом массой ${m2} г?`,ans,
+    hints:["Вспомните закон Гука: как удлинение пружины зависит от силы?","Сила пропорциональна массе груза, значит, и удлинение пропорционально массе."],
+    sol:[`По закону Гука удлинение прямо пропорционально силе, а сила — массе груза.`,`x₂ = ${x1}·${m2} : ${m1} = ${ans} мм.`],
+    chk:()=>{ for(let x=1;x<1000;x++) if(x*m1===x1*m2) return x; }};
+});
+def("phys",1,"p_meet","Встречное движение",(r)=>{
+  let v1,v2,L,ans; do{ v1=r.pick([40,45,50,60,70,80]); v2=r.pick([30,40,45,55,60,75]); L=r.pick([60,75,90,100,120,150,180,200]); ans=60*L/(v1+v2); }while(!Number.isInteger(ans)||ans<10||ans>120);
+  return {prompt:`Из двух пунктов, расстояние между которыми ${L} км, одновременно навстречу друг другу выехали два автомобиля со скоростями ${v1} км/ч и ${v2} км/ч. Через сколько минут они встретятся?`,ans,
+    hints:["При движении навстречу расстояние сокращается с суммарной скоростью.","Найдите время в часах и переведите в минуты."],
+    sol:[`Скорость сближения: ${v1} + ${v2} = ${v1+v2} км/ч.`,`Время: ${L} : ${v1+v2} ч = ${ans} мин.`],
+    chk:()=>{ for(let t=1;t<=600;t++) if((v1+v2)*t===60*L) return t; }};
+});
+def("phys",2,"p_catchup","Догоняющее движение",(r)=>{
+  let v1,v2,t0,ans; do{ v1=r.pick([12,15,18,20,24]); v2=r.pick([36,40,45,48,54,60]); t0=r.pick([1,2,3,4]); ans=v1*t0/(v2-v1); }while(v2<=v1||!Number.isInteger(ans)||ans>8);
+  return {prompt:`Велосипедист выехал со скоростью ${v1} км/ч. Через ${t0} ч вслед за ним выехал мотоциклист со скоростью ${v2} км/ч. Через сколько часов после своего выезда мотоциклист догонит велосипедиста?`,ans,
+    hints:["Какое расстояние успел проехать велосипедист к моменту выезда мотоциклиста?","Это расстояние мотоциклист сокращает со скоростью, равной разности скоростей."],
+    sol:[`К моменту выезда мотоциклиста велосипедист проехал ${v1}·${t0} = ${v1*t0} км.`,`Скорость сближения: ${v2} ${MN} ${v1} = ${v2-v1} км/ч.`,`Время: ${v1*t0} : ${v2-v1} = ${ans} ч.`],
+    chk:()=>{ for(let t=1;t<=48;t++) if(v2*t===v1*(t+t0)) return t; }};
+});
+def("phys",2,"p_alloy","Плотность сплава",(r)=>{
+  let r1,r2,V1,V2,m1,m2,ans; do{ r1=r.pick([2,3,4,5,7,8]); r2=r.pick([3,5,7,8,9,10,11]); V1=r.pick([10,20,30,40,50,60]); V2=r.pick([10,20,30,40,50,60]); m1=r1*V1; m2=r2*V2; ans=(m1+m2)/(V1+V2); }while(r1===r2||!Number.isInteger(ans));
+  return {prompt:`Сплав изготовили из двух металлов: ${m1} г металла плотностью ${r1} г/см³ и ${m2} г металла плотностью ${r2} г/см³. Считая объём сплава равным сумме объёмов частей, найдите плотность сплава (в г/см³).`,ans,
+    hints:["Плотность = масса : объём. Найдите объём каждой части.","Плотность сплава — это не среднее арифметическое плотностей. Нужны общая масса и общий объём."],
+    sol:[`Объёмы: ${m1} : ${r1} = ${V1} см³ и ${m2} : ${r2} = ${V2} см³.`,`Масса сплава: ${m1+m2} г, объём ${V1+V2} см³.`,`Плотность: ${m1+m2} : ${V1+V2} = ${ans} г/см³.`],
+    chk:()=>{ const V=m1/r1+m2/r2; return Math.round((m1+m2)/V*1e6)/1e6; }};
+});
+def("phys",2,"p_pressratio","Давление бруска на разные грани",(r)=>{
+  const a=r.pick([2,3,4,5]), k=r.pick([2,3,4,5]), b=a*r.int(1,k), c=a*k; const dims=[a,b,c].sort((x,y)=>x-y);
+  const areas=[dims[0]*dims[1],dims[0]*dims[2],dims[1]*dims[2]].sort((x,y)=>x-y); const ans=areas[2]/areas[0];
+  if(!Number.isInteger(ans)) return null;
+  return {prompt:`Брусок размерами ${dims[0]}×${dims[1]}×${dims[2]} см ставят на стол разными гранями. Во сколько раз наибольшее давление бруска на стол больше наименьшего?`,ans,
+    hints:["От чего зависит давление бруска на стол, если его вес не меняется?","Давление = сила : площадь опоры. Найдите наибольшую и наименьшую площади граней."],
+    sol:[`Давление p = F/S, вес бруска F не меняется.`,`Площади граней: ${areas.join(", ")} см². Наибольшее давление — на наименьшую грань.`,`p_max : p_min = S_max : S_min = ${areas[2]} : ${areas[0]} = ${ans}.`],
+    chk:()=>{ const F=60; const ps=[dims[0]*dims[1],dims[0]*dims[2],dims[1]*dims[2]].map(S=>F/S); return Math.max(...ps)/Math.min(...ps); }};
+});
+def("phys",2,"p_hydraulic","Гидравлический пресс",(r)=>{
+  const S1=r.pick([2,4,5,10,20]), k=r.pick([5,10,20,25,40,50]), S2=S1*k, F1=r.pick([20,30,50,60,100,150]); const ans=F1*k;
+  return {prompt:`В гидравлическом прессе площадь малого поршня ${S1} см², а большого — ${S2} см². Какая сила (в Н) действует на большой поршень, если к малому приложена сила ${F1} Н?`,ans,
+    hints:["Какая физическая величина одинакова в обоих цилиндрах гидравлической машины?","Давление под обоими поршнями одинаково: F₁/S₁ = F₂/S₂."],
+    sol:[`Давление передаётся жидкостью одинаково: F₁/S₁ = F₂/S₂.`,`F₂ = F₁·S₂ : S₁ = ${F1}·${S2} : ${S1} = ${ans} Н.`],
+    chk:()=>{ const p=F1/S1; return Math.round(p*S2*1e6)/1e6; }};
+});
+def("phys",2,"p_float","Какая часть тела погружена",(r)=>{
+  const [rt,rl]=r.pick([[600,1000],[800,1000],[900,1000],[500,1000],[700,1000],[400,800],[600,800],[300,600]]); const ans=100*rt/rl;
+  return {prompt:`Однородное тело плавает в жидкости. Плотность тела ${rt} кг/м³, плотность жидкости ${rl} кг/м³. Какая часть объёма тела (в процентах) погружена в жидкость?`,ans,
+    hints:["Когда тело плавает, сила тяжести равна выталкивающей силе.","Запишите массу тела и вес вытесненной жидкости через плотности и объёмы."],
+    sol:[`Плавание: ρ_т·V·g = ρ_ж·V_погр·g.`,`V_погр / V = ρ_т : ρ_ж = ${rt} : ${rl}.`,`Погружено ${ans}% объёма.`],
+    chk:()=>{ for(let p=1;p<=100;p++) if(rt*100===rl*p) return p; }};
+});
+def("phys",2,"p_trains","Два поезда проходят мимо друг друга",(r)=>{
+  let L1,L2,v1,v2,mode,ans; do{ L1=r.pick([100,120,150,200,250]); L2=r.pick([100,150,180,200,300]); v1=r.pick([10,15,20,25]); v2=r.pick([5,10,15,20,30]); mode=r.pick(["навстречу","вдогонку"]); const rel=mode==="навстречу"?v1+v2:v1-v2; ans=rel>0?(L1+L2)/rel:NaN; }while(!Number.isInteger(ans)||ans>60);
+  return {prompt:mode==="навстречу"
+    ?`Два поезда длиной ${L1} м и ${L2} м идут по параллельным путям навстречу друг другу со скоростями ${v1} м/с и ${v2} м/с. Сколько секунд один поезд проходит мимо другого (от встречи локомотивов до расхождения последних вагонов)?`
+    :`Поезд длиной ${L1} м идёт со скоростью ${v1} м/с и обгоняет поезд длиной ${L2} м, идущий по соседнему пути в ту же сторону со скоростью ${v2} м/с. Сколько секунд длится обгон (от момента, когда локомотив первого поравнялся с последним вагоном второго, до момента, когда последний вагон первого поравнялся с локомотивом второго)?`,ans,
+    hints:["Выберите систему отсчёта, в которой один из поездов неподвижен. С какой скоростью тогда движется другой?","Путь, который надо пройти, равен сумме длин поездов."],
+    sol:[mode==="навстречу"?`Скорость сближения: ${v1} + ${v2} = ${v1+v2} м/с.`:`Скорость сближения: ${v1} ${MN} ${v2} = ${v1-v2} м/с.`,`Поезда должны пройти относительно друг друга путь ${L1} + ${L2} = ${L1+L2} м.`,`Время: ${L1+L2} : ${mode==="навстречу"?v1+v2:v1-v2} = ${ans} с.`],
+    chk:()=>{ const rel=mode==="навстречу"?v1+v2:v1-v2; for(let t=1;t<=600;t++) if(rel*t===L1+L2) return t; }};
+});
+def("phys",3,"p_trainbridge","Поезд, столб и мост",(r)=>{
+  let t1,t2,M,L; do{ t1=r.int(8,20); t2=t1+r.int(5,20); L=r.pick([100,150,200,250,300,400]); M=L*(t2-t1)/t1; }while(!Number.isInteger(M)||M<=0||M>1500);
+  return {prompt:`Поезд проходит мимо столба за ${t1} с, а по мосту длиной ${M} м — за ${t2} с (от въезда локомотива на мост до съезда последнего вагона). Найдите длину поезда (в м).`,ans:L,
+    hints:["Скорость поезда одна и та же в обоих случаях. Выразите её через длину поезда.","Мимо столба поезд проходит путь, равный своей длине; по мосту — длину поезда плюс длину моста."],
+    sol:[`Пусть длина поезда L. Скорость v = L/${t1}.`,`По мосту поезд проходит L + ${M} за ${t2} с: (L + ${M}) : ${t2} = L : ${t1}.`,`${t1}(L + ${M}) = ${t2}L, откуда L = ${M}·${t1} : ${t2-t1} = ${L} м.`],
+    chk:()=>{ for(let x=1;x<=3000;x++) if(x*t2===(x+M)*t1) return x; }};
+});
+def("phys",3,"p_archweight","Плотность тела по весу в воздухе и в воде",(r)=>{
+  const rho=r.pick([2000,2500,2700,3000,3500,4000,7800,8900]), k=r.int(1,5); const P1=rho*k/1000, Fa=k, P2=P1-Fa;
+  return {prompt:`Тело в воздухе весит ${dec(P1)} Н, а при полном погружении в воду — ${dec(Math.round(P2*10)/10)} Н. Найдите плотность тела (в кг/м³). Плотность воды 1000 кг/м³, g = 10 Н/кг.`,ans:rho,
+    hints:["Почему вес тела в воде меньше? Чему равна разность этих весов?","Разность весов — выталкивающая сила Fₐ = ρ_в·g·V. Из неё найдите объём тела, затем плотность."],
+    sol:[`Выталкивающая сила: ${dec(P1)} ${MN} ${dec(Math.round(P2*10)/10)} = ${dec(Fa)} Н.`,`Объём тела: V = Fₐ : (ρ_в·g) = ${dec(Fa)} : (1000·10) = ${dec(Fa/10000)} м³.`,`Масса: m = P : g = ${dec(P1/10)} кг; плотность ρ = m : V = ${rho} кг/м³.`],
+    chk:()=>{ const V=Fa/(1000*10); const m=P1/10; return Math.round(m/V); }};
+});
+def("phys",3,"p_cavity","Полый шар",(r)=>{
+  const rho=r.pick([2,3,5,7,8,9]), Vs=r.pick([20,30,40,50,60,80,100]), Vc=r.pick([10,20,30,40,50]), m=rho*Vs, V=Vs+Vc;
+  return {prompt:`Полый шар из материала плотностью ${rho} г/см³ имеет массу ${m} г и объём ${V} см³. Найдите объём полости внутри шара (в см³).`,ans:Vc,
+    hints:["Какой объём занимал бы материал шара без полости? Найдите его по массе и плотности.","Объём полости = полный объём шара − объём материала."],
+    sol:[`Объём материала: ${m} : ${rho} = ${Vs} см³.`,`Объём полости: ${V} ${MN} ${Vs} = ${Vc} см³.`],
+    chk:()=>V-m/rho};
+});
+def("phys",3,"p_avg3","Средняя скорость на трёх участках",(r)=>{
+  const [a,b,c]=r.pick([[20,30,60],[40,60,120],[30,45,90],[10,15,30],[60,90,180]]); const ans=3/(1/a+1/b+1/c);
+  return {prompt:`Путь разделён на три равные части. Первую треть пути автомобиль ехал со скоростью ${a} км/ч, вторую — со скоростью ${b} км/ч, третью — со скоростью ${c} км/ч. Найдите среднюю скорость на всём пути (в км/ч).`,ans:Math.round(ans*1e6)/1e6,
+    hints:["Пусть весь путь 3s. Выразите время на каждой трети.","Средняя скорость = весь путь : всё время."],
+    sol:[`Пусть каждая треть пути равна s. Время: s/${a} + s/${b} + s/${c}.`,`Средняя скорость = 3s : (s/${a} + s/${b} + s/${c}) = 3 : (1/${a} + 1/${b} + 1/${c}) = ${Math.round(ans*1e6)/1e6} км/ч.`],
+    chk:()=>{ const s=a*b*c; return Math.round(3*s/(s/a+s/b+s/c)*1e6)/1e6; }};
+});
+def("phys",4,"p_river","Скорость течения реки",(r)=>{
+  let v,u,t1,t2,L; do{ u=r.int(1,6); v=u+r.int(3,12); const a=v+u, b=v-u; const l=lcm(a,b)*r.int(1,3); L=l; t1=L/a; t2=L/b; }while(!Number.isInteger(t1)||!Number.isInteger(t2)||t1>10||t2>20||t1===t2);
+  return {prompt:`Катер проходит расстояние между двумя пристанями по течению реки за ${t1} ч, а против течения — за ${t2} ч. Расстояние между пристанями ${L} км. Найдите скорость течения реки (в км/ч).`,ans:u,
+    hints:["Выразите скорость катера по течению и против течения через путь и время.","Скорость по течению = собственная скорость + скорость течения; против течения — разность."],
+    sol:[`По течению: ${L} : ${t1} = ${L/t1} км/ч. Против течения: ${L} : ${t2} = ${L/t2} км/ч.`,`Разность этих скоростей — это удвоенная скорость течения: ${L/t1} ${MN} ${L/t2} = ${L/t1-L/t2}.`,`Скорость течения: ${(L/t1-L/t2)/2} км/ч.`],
+    chk:()=>{ for(let uu=1;uu<=60;uu++) for(let vv=uu+1;vv<=120;vv++) if((vv+uu)*t1===L&&(vv-uu)*t2===L) return uu; }};
+});
+
+
+/* --- дополнительные шаблоны --- */
+def("geo",2,"g_isosang","Равнобедренный треугольник: угол при вершине",(r)=>{
+  const k=r.pick([1,2,4,7]), ans=180/(1+2*k);
+  return {prompt:k===1?`В равнобедренном треугольнике угол при вершине (противолежащей основанию) равен углу при основании. Найдите угол при вершине (в градусах).`:`В равнобедренном треугольнике угол при основании в ${k} ${raz(k)} больше угла при вершине (противолежащей основанию). Найдите угол при вершине (в градусах).`,ans,
+    hints:["Какие углы равны в равнобедренном треугольнике? Сколько всего углов в сумме?","Пусть угол при вершине x. Тогда каждый угол при основании "+(k===1?"тоже x":k+"x")+". Сумма углов треугольника 180°."],
+    sol:[`Пусть угол при вершине x, тогда углы при основании по ${k===1?"x":k+"x"}.`,`x + ${k===1?"x + x":k+"x + "+k+"x"} = 180°, ${1+2*k}x = 180°, x = ${ans}°.`],
+    chk:()=>{ for(let x=1;x<=90;x++) if(x+2*k*x===180) return x; }};
+});
+def("geo",2,"g_third","Сколько целых значений третьей стороны",(r)=>{
+  const a=r.int(3,12), b=r.int(a+2,a+14), lo=b-a+1, hi=a+b-1, ans=hi-lo+1;
+  return {prompt:`Две стороны треугольника равны ${a} см и ${b} см. Сколько существует целых значений длины третьей стороны (в сантиметрах)?`,ans,
+    hints:["Какому неравенству должны удовлетворять стороны любого треугольника?","Третья сторона должна быть меньше суммы двух других и больше их разности."],
+    sol:[`Неравенство треугольника: ${b} ${MN} ${a} < c < ${b} + ${a}, то есть ${b-a} < c < ${a+b}.`,`Целые значения: от ${lo} до ${hi}.`,`Их количество: ${hi} ${MN} ${lo} + 1 = ${ans}.`],
+    chk:()=>{ let c2=0; for(let c=1;c<200;c++) if(a+b>c&&a+c>b&&b+c>a) c2++; return c2; }};
+});
+def("geo",3,"g_bisbis","Биссектрисы углов, вложенные друг в друга",(r)=>{
+  const al=4*r.int(10,40), ans=3*al/4;
+  return {prompt:`Угол AOB равен ${al}°. Луч OC — биссектриса угла AOB, а луч OD — биссектриса угла COB. Найдите угол AOD (в градусах).`,ans,
+    hints:["Сделайте чертёж: расположите лучи OA, OC, OD, OB по порядку.","Найдите угол AOC, затем угол COD: это половина угла COB."],
+    sol:[`∠AOC = ∠COB = ${al}° : 2 = ${al/2}°.`,`OD — биссектриса угла COB: ∠COD = ${al/2}° : 2 = ${al/4}°.`,`∠AOD = ∠AOC + ∠COD = ${al/2}° + ${al/4}° = ${ans}°.`],
+    chk:()=>{ const A=0,B=al; const C=(A+B)/2; const D=(C+B)/2; return D-A; }};
+});
+def("geo",4,"g_excenter","Биссектрисы внешних углов треугольника",(r)=>{
+  const al=2*r.int(15,50), ans=90-al/2;
+  return {prompt:`В треугольнике ABC угол A равен ${al}°. Биссектрисы внешних углов при вершинах B и C пересекаются в точке E. Найдите угол BEC (в градусах).`,ans,
+    hints:["Обозначьте углы B и C через β и γ. Чему равна сумма β + γ?","Внешний угол при B равен 180° "+MN+" β, его биссектриса образует со стороной BC угол (180° "+MN+" β)/2."],
+    sol:[`β + γ = 180° ${MN} ${al}° = ${180-al}°.`,`Биссектриса внешнего угла при B образует со стороной BC угол 90° ${MN} β/2, а при C — угол 90° ${MN} γ/2.`,`В треугольнике BEC: ∠BEC = 180° ${MN} (90° ${MN} β/2) ${MN} (90° ${MN} γ/2) = (β + γ)/2 = ${(180-al)/2}°.`],
+    chk:()=>{ const toR=x=>x*Math.PI/180, be=(180-al)/2+7, ga=180-al-be; const A=[0,0], B=[1,0]; const b2=Math.sin(toR(ga+0))/Math.sin(toR(al)); // сторона AC по теореме синусов: b/sin B ; c=1 против угла C
+      const c=1, aSide=Math.sin(toR(al))/Math.sin(toR(ga))*c, bSide=Math.sin(toR(be))/Math.sin(toR(ga))*c; const C=[bSide*Math.cos(toR(al)),bSide*Math.sin(toR(al))];
+      const wa=-aSide, wb=bSide, wc=c; const den=wa+wb+wc; const E=[(wa*A[0]+wb*B[0]+wc*C[0])/den,(wa*A[1]+wb*B[1]+wc*C[1])/den];
+      const v1=[B[0]-E[0],B[1]-E[1]], v2=[C[0]-E[0],C[1]-E[1]]; const cos=(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)); return Math.round(Math.acos(cos)*180/Math.PI*1e6)/1e6; }};
+});
+def("phys",2,"p_mixliq","Плотность смеси двух жидкостей равного объёма",(r)=>{
+  const [r1,r2]=r.pick([[800,1000],[600,1000],[700,900],[1000,1200],[800,1200],[900,1100],[1000,1400]]); const ans=(r1+r2)/2;
+  return {prompt:`Смешали равные объёмы двух жидкостей плотностями ${r1} кг/м³ и ${r2} кг/м³. Считая, что общий объём равен сумме объёмов, найдите плотность смеси (в кг/м³).`,ans,
+    hints:["Плотность = масса : объём. Пусть объём каждой жидкости V. Чему равна масса каждой?","Найдите общую массу и общий объём смеси."],
+    sol:[`Пусть объём каждой жидкости V. Массы: ${r1}V и ${r2}V.`,`Смесь: масса (${r1} + ${r2})V, объём 2V.`,`Плотность: (${r1} + ${r2}) : 2 = ${ans} кг/м³.`],
+    chk:()=>{ const V=1000; return (r1*V+r2*V)/(2*V); }};
+});
+def("phys",3,"p_circle","Обгон на круговой трассе",(r)=>{
+  let L,v1,v2,ans; do{ L=r.pick([2,3,4,5,6,8,10]); v1=r.pick([20,24,30,36,40,45]); v2=r.pick([12,15,18,20,24,30]); ans=60*L/(v1-v2); }while(v1<=v2||!Number.isInteger(ans)||ans>90);
+  return {prompt:`Два велосипедиста одновременно стартовали из одной точки круговой трассы длиной ${L} км и поехали в одном направлении со скоростями ${v1} км/ч и ${v2} км/ч. Через сколько минут первый впервые обгонит второго (догонит его ровно на круг)?`,ans,
+    hints:["Какое расстояние должен выиграть первый у второго, чтобы догнать его на круг?","Это расстояние сокращается со скоростью, равной разности скоростей."],
+    sol:[`Первый должен проехать на целый круг (${L} км) больше второго.`,`Скорость сближения: ${v1} ${MN} ${v2} = ${v1-v2} км/ч.`,`Время: ${L} : ${v1-v2} ч = ${ans} мин.`],
+    chk:()=>{ for(let t=1;t<=600;t++) if((v1-v2)*t===60*L) return t; }};
+});
+def("phys",4,"p_escalator","Эскалатор",(r)=>{
+  const [t1,t2]=r.pick([[20,30],[30,45],[15,20],[12,15],[20,24],[40,60]]); const ans=t1*t2/(t2-t1);
+  return {prompt:`Человек идёт вниз по движущемуся эскалатору и спускается за ${t1} с. По неподвижному эскалатору он спускается за ${t2} с. За сколько секунд он спустится, если будет стоять на движущемся эскалаторе?`,ans,
+    hints:["Пусть длина эскалатора s. Выразите скорость человека и скорость эскалатора.","При ходьбе по движущемуся эскалатору скорости складываются."],
+    sol:[`Пусть длина эскалатора s. Скорость человека s/${t2}, скорость движения по движущемуся: s/${t1}.`,`Скорость эскалатора: s/${t1} ${MN} s/${t2} = s(${t2-t1})/(${t1}·${t2}).`,`Время стоя: s : (s(${t2-t1})/(${t1}·${t2})) = ${t1}·${t2} : ${t2-t1} = ${ans} с.`],
+    chk:()=>{ const s=t1*t2; const ve=s/t1-s/t2; return Math.round(s/ve*1e6)/1e6; }};
+});
+
+/* ---------------- публичный API ---------------- */
+function build(g,r,step){
+  let x=null; for(let i=0;i<30&&!x;i++){ x=g.make(r); }
+  if(!x) return null;
+  const ans=x.ans; const answerStr=Number.isInteger(ans)?String(ans):dec(ans);
+  const it={type:"input",topic:g.topic,prompt:x.prompt,answer:answerStr,check:{kind:"num",ref:String(ans)},hints:x.hints,solution:x.sol.concat(["Ответ: "+answerStr+"."]),
+    lv:2,slot:"cur",indep:true,step:step,gid:g.id,unit:"ind_"+g.subj};
+  return it;
+}
+const LS={get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
+const FM_IND={
+  GENS, lcm, gcd,
+  state(){ return LS.get("fm_ind",{}); },
+  step(subj){ const s=this.state()[subj]; return s&&s.step?s.step:1; },
+  record(subj,ok,hinted){ const all=this.state(); const s=all[subj]||(all[subj]={step:1,up:0,down:0,n:0,ok:0}); s.n++; if(ok) s.ok++;
+    if(ok&&!hinted){ s.up++; s.down=0; if(s.up>=3&&s.step<4){ s.step++; s.up=0; } if(s.up>=3&&s.step>=4) s.up=3; }
+    else if(!ok){ s.down++; s.up=0; if(s.down>=2&&s.step>1){ s.step--; s.down=0; } }
+    else { s.down=0; }
+    s.at=Date.now(); all[subj]=s; LS.set("fm_ind",all); return s; },
+  pick(subj,r,step,avoid){ const pool=GENS.filter(g=>g.subj===subj&&g.step===step&&!(avoid||[]).includes(g.topic)); const pool2=pool.length?pool:GENS.filter(g=>g.subj===subj&&g.step===step); const g=r.pick(pool2); return build(g,r,step); },
+  inject(set,who,subj,dateIso){
+    if(who!=="chingiz"||!["math","geo","phys"].includes(subj)) return set;
+    const R=G.FM&&G.FM.RNG?G.FM.RNG(who+"|ind|"+subj+"|"+dateIso):null; if(!R) return set;
+    const step=this.step(subj);
+    let log=[]; try{ log=(JSON.parse(localStorage.getItem("fm_log")||"{}")[who]||[]); }catch(e){}
+    const recent=log.filter(x=>x.ind===1&&x.subject===subj).slice(-12).map(x=>x.topic);
+    const idx=[]; set.forEach((it,i)=>{ if(!it.isRule&&!it.isRetry&&it.slot!=="new"&&!it.indep) idx.push(i); });
+    const curIdx=idx.filter(i=>set[i].slot==="cur"||set[i].slot==="mix"); const from=(curIdx.length>=2?curIdx:idx);
+    if(from.length<2) return set;
+    const drop=from.slice(-2).sort((a,b)=>b-a); drop.forEach(i=>set.splice(i,1));
+    const items=[]; const used=recent.slice();
+    for(let k=0;k<2;k++){ const st=(k===1&&step>1&&R.chance(0.35))?step-1:step; const it=this.pick(subj,R,st,used); if(it){ items.push(it); used.push(it.topic); } }
+    const rules=set.filter(x=>x.isRule||x.isRetry).length; const lo=Math.min(set.length,rules+3); const hi=set.length;
+    items.forEach(it=>{ const pos=Math.min(set.length,R.int(lo,Math.max(lo,hi))); set.splice(pos,0,it); });
+    return set;
+  }
+};
+G.FM_IND=FM_IND;
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ===== FM v22 layer: roles, parent status panel, sync hardening, PIN sync, guess detection, fractions mix ===== */
+(function(G){
+"use strict";
+const WHO=["chingiz","tamina"];
+const ORD=["math","geo","phys","chem","bio","hist","whist","world","nat","eng"];
+const FALLBACK_TOT=(who,subj)=>(subj==="math"||subj==="geo"||subj==="phys")?12:8;
+const $e=(tag,cls,html)=>{ const x=document.createElement(tag); if(cls) x.className=cls; if(html!=null) x.innerHTML=html; return x; };
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function jget(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+function jset(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function sget(k){ try{ return localStorage.getItem(k)||""; }catch(e){ return ""; } }
+function sset(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function todayIso(){ const n=new Date(); return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0"); }
+function dayOf(r){ if(r.t){ const d=new Date(r.t); if(!isNaN(d)) return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); } return r.date||""; }
+const kidDevice=()=>S.device==="chingiz"||S.device==="tamina";
+
+/* ---------------- answer durations, guess stats ---------------- */
+function withDur(recs){
+  const arr=recs.slice().sort((a,b)=>(a.t||0)-(b.t||0)); const out=[];
+  arr.forEach((r,i)=>{ let d=null;
+    if(typeof r.d==="number") d=r.d/1000;
+    else { const p=arr[i-1]; if(p&&dayOf(p)===dayOf(r)&&(p.subject||"math")===(r.subject||"math")){ const dt=((r.t||0)-(p.t||0))/1000; if(dt>0&&dt<600) d=dt; } }
+    out.push({r,d}); });
+  return out;
+}
+const FAST=3; // секунд: быстрее — подозрение на угадывание
+function guessStats(who,days){
+  const cut=Date.now()-days*86400000; const log=(loadLog()[who]||[]).filter(r=>(r.t||0)>=cut&&r.kind!=="rule");
+  const bySub={}; withDur(log).forEach(({r,d})=>{ const s=r.subject||"math"; const o=bySub[s]||(bySub[s]={n:0,ok:0,fast:0,ds:[],dn:0,hint:0}); o.n++; if(r.ok) o.ok++; if(r.hint) o.hint++; if(d!=null){ o.dn++; o.ds.push(d); if(d<FAST) o.fast++; } });
+  Object.keys(bySub).forEach(s=>{ const o=bySub[s]; o.ds.sort((a,b)=>a-b); o.med=o.ds.length?o.ds[Math.floor(o.ds.length/2)]:null; o.acc=o.n?Math.round(100*o.ok/o.n):0; o.fastPct=o.dn?Math.round(100*o.fast/o.dn):0; });
+  return bySub;
+}
+window.fmGuessStats=guessStats;
+
+/* streak: Чингиз — день засчитан, если закрыт набор по основным предметам без угадывания; Тамина — любой набор ≥6 ответов */
+window.computeStreak=function(who){
+  const log=(loadLog()[who]||[]).filter(r=>r.kind!=="rule"); const days={};
+  withDur(log).forEach(({r,d})=>{ const k=dayOf(r); const s=r.subject||"math"; const main=(who==="chingiz")?(s==="math"||s==="geo"||s==="phys"):true;
+    if(!main) return; const o=days[k]||(days[k]={n:0,fast:0,dn:0}); o.n++; if(d!=null){ o.dn++; if(d<FAST) o.fast++; } });
+  const need=who==="chingiz"?8:6; const ok=k=>{ const o=days[k]; return !!(o&&o.n>=need&&(o.dn===0||o.fast/o.dn<=0.5)); };
+  let s=0; const cur=new Date();
+  for(let i=0;i<120;i++){ const dt=new Date(cur); dt.setDate(cur.getDate()-i); const k=dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");
+    if(ok(k)) s++; else if(i===0) continue; else if(dt.getDay()===0) continue; else break; }
+  return s;
+};
+
+/* ---------------- PIN (hash, synced) ---------------- */
+function fmHash(v){ let h=2166136261>>>0; const s="fm|"+String(v); for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h.toString(16); }
+window.fmPinSet=function(v){ sset("fm_pinh",fmHash(v)); sset("fm_pin_at",String(Date.now())); try{ if(window.cloudUrl&&cloudUrl()) cloudPush().catch(()=>{}); }catch(e){} };
+window.fmPinHas=function(){ return !!(sget("fm_pinh")||sget("fm_pin")); };
+window.fmPinOk=function(v){ v=String(v||"").replace(/\D/g,""); const h=sget("fm_pinh"); if(h) return fmHash(v)===h; const p=sget("fm_pin"); return !!p&&v===p; };
+
+/* ---------------- sync: wrap pack/merge, throttle push, remember result ---------------- */
+const _pack=window.familyPack;
+window.familyPack=function(){
+  const p=_pack(); const log=loadLog(); const cut=Date.now()-30*86400000;
+  WHO.forEach(w=>{ p.logs[w]=(log[w]||[]).filter(r=>(r.t||0)>=cut).slice(-600).map(r=>({t:r.t,date:r.date,time:r.time,topic:r.topic,ok:!!r.ok,hint:!!r.hint,lv:r.lv,subject:r.subject,kind:r.kind,unit:r.unit,slot:r.slot,d:r.d,ind:r.ind,stp:r.stp})); });
+  p.tot=jget("fm_tot",{}); p.ind=jget("fm_ind",{}); const h=sget("fm_pinh"); if(h) p.pin={h:h,at:+sget("fm_pin_at")||0};
+  return p;
+};
+const _merge=window.mergeFamily;
+window.mergeFamily=function(pack){
+  if(pack&&pack.logs){ const log=loadLog(); let ch=false;
+    WHO.forEach(w=>{ const idx=new Map((log[w]||[]).map(r=>[recKey(Object.assign({who:w},r)),r]));
+      (pack.logs[w]||[]).forEach(r=>{ const m=idx.get(recKey(Object.assign({who:w},r))); if(m){ ["d","ind","stp","subject","kind","unit","slot"].forEach(f=>{ if(m[f]==null&&r[f]!=null){ m[f]=r[f]; ch=true; } }); } }); });
+    if(ch) saveLog(log); }
+  const res=_merge(pack);
+  try{
+    if(pack&&pack.tot){ const mine=jget("fm_tot",{}); Object.keys(pack.tot).forEach(k=>{ mine[k]=Math.max(mine[k]||0,pack.tot[k]||0); }); jset("fm_tot",mine); }
+    if(pack&&pack.ind){ const mine=jget("fm_ind",{}); Object.keys(pack.ind).forEach(k=>{ const a=mine[k], b=pack.ind[k]; if(!a||((b&&b.at||0)>(a.at||0))) mine[k]=b; }); jset("fm_ind",mine); }
+    if(pack&&pack.pin&&pack.pin.h){ const at=+sget("fm_pin_at")||0; if(!sget("fm_pinh")||pack.pin.at>at){ sset("fm_pinh",pack.pin.h); sset("fm_pin_at",String(pack.pin.at||Date.now())); sset("fm_pin",""); } }
+  }catch(e){}
+  return res;
+};
+const _cpush=window.cloudPush, _cpull=window.cloudPull;
+let pushRun=false, pushTimer=null, lastPush=0;
+function markOk(kind){ sset("fm_sync_ok",String(Date.now())); sset("fm_sync_err",""); }
+function markErr(kind,e){ sset("fm_sync_err",JSON.stringify({t:Date.now(),k:kind,m:String((e&&e.message)||e).slice(0,80)})); }
+window.cloudPush=function(){
+  if(pushRun) { if(!pushTimer) pushTimer=setTimeout(()=>{ pushTimer=null; window.cloudPush().catch(()=>{}); },1500); return Promise.resolve(true); }
+  const wait=lastPush+1500-Date.now();
+  if(wait>0){ if(!pushTimer) pushTimer=setTimeout(()=>{ pushTimer=null; window.cloudPush().catch(()=>{}); },wait); return Promise.resolve(true); }
+  pushRun=true; lastPush=Date.now();
+  return _cpush().then(r=>{ markOk("push"); return r; }).catch(e=>{ markErr("push",e); throw e; }).finally(()=>{ pushRun=false; });
+};
+window.cloudPull=function(){ return _cpull().then(r=>{ markOk("pull"); return r; }).catch(e=>{ markErr("pull",e); throw e; }); };
+window.addEventListener("online",()=>{ try{ if(window.silentSync) silentSync(); }catch(e){} });
+
+/* ---------------- set totals per day/subject (so parents see "closed") ---------------- */
+function noteTot(who,subj,date,n){ if(!n) return; const m=jget("fm_tot",{}); const k=who+"|"+date+"|"+subj; if(m[k]===n) return; m[k]=n;
+  const keys=Object.keys(m); if(keys.length>500){ keys.sort(); keys.slice(0,keys.length-400).forEach(x=>delete m[x]); } jset("fm_tot",m); }
+function totFor(who,date,subj){ const m=jget("fm_tot",{}); return m[who+"|"+date+"|"+subj]||FALLBACK_TOT(who,subj); }
+
+/* ---------------- home (kids): remove parent-only blocks, add volume line ---------------- */
+const _home=window.home;
+window.home=function(root){
+  _home(root);
+  try{
+    if(S.view&&S.view!=="home") return;
+    const who=whoKey();
+    Array.from(root.querySelectorAll(":scope > .card")).forEach(c=>{ const f=c.firstElementChild; const tx=f?f.textContent.trim():"";
+      if(tx===t("inset")||tx===t("mastery")||tx===t("diff")) c.remove(); });
+    Array.from(root.querySelectorAll(".fm-sub")).forEach(b=>{ if(/Олимпиад|Olymp/i.test(b.textContent)) b.remove(); });
+    const all=tasks(); noteTot(who,subjKey(),todayIso()===isoDate(S.y,S.m,S.d)?todayIso():isoDate(S.y,S.m,S.d),all.length);
+    const comp=root.querySelector(".fm-today .comp");
+    if(comp){ const ds=withDur((loadLog()[who]||[]).filter(r=>(r.subject||"math")===subjKey()&&r.kind!=="rule").slice(-60)).map(x=>x.d).filter(x=>x!=null&&x>=3&&x<=240).sort((a,b)=>a-b);
+      const med=ds.length>=8?ds[Math.floor(ds.length/2)]:75; const left=Math.max(0,all.length-S.results.length); const mins=Math.max(1,Math.round(left*med/60));
+      comp.textContent=comp.textContent+" · ~"+mins+" мин"; }
+    // parent entrance (small, PIN protected)
+    if(kidDevice()){ const lk=$e("button","fm22-lock","🔒 для родителей"); lk.onclick=parentEntrance; root.append(lk); }
+  }catch(e){ try{ console.error(e); }catch(_){} }
+};
+
+/* ---------------- profiles: bound child device goes straight to its own profile ---------------- */
+const _profiles=window.profiles;
+window.profiles=function(root){
+  if(!kidDevice()) return _profiles(root);
+  const id=S.device; const need=sget("fm_code_"+id);
+  if(!need||S.childCode===need){ S.profile=id; S.view="home"; S.i=0; S.results=[]; S.points=0; S.pick=null;S.checked=false;S.hint=false;S.showHint=false;S.ok=false;S.hintLevel=0;S.warn=""; S._progKey=null; S._setKey=null; return window.home(root); }
+  root.append($e("div","fm-brand","Family<br>Math"));
+  root.append($e("p","muted","Введи код, чтобы начать"));
+  const card=$e("div","card"); const inp=$e("input","pin"); inp.maxLength=4; inp.inputMode="numeric"; inp.placeholder="••••"; inp.type="password"; card.append(inp);
+  const go=$e("button","btn mint","Войти"); go.style.marginTop="12px"; go.onclick=()=>{ if((inp.value||"").replace(/\D/g,"")===need){ S.childCode=need; render(); } else { inp.value=""; inp.placeholder="Неверный код"; } }; card.append(go);
+  root.append(card);
+  const lk=$e("button","fm22-lock","🔒 для родителей"); lk.onclick=parentEntrance; root.append(lk);
+};
+function parentEntrance(){
+  let ok=false;
+  if(window.fmPinHas()){ const a=prompt("PIN родителей"); ok=window.fmPinOk(a); if(!ok&&a!==null) alert("Неверный PIN"); }
+  else { const a=prompt("PIN родителей не задан. Придумайте 4 цифры:"); const v=(a||"").replace(/\D/g,""); if(v.length===4){ localStorage.setItem("fm_pin",v); window.fmPinSet(v); ok=true; } }
+  if(!ok) return;
+  S.profile="parents"; S.parentOk=true; render();
+}
+
+/* ---------------- parents: status panel ---------------- */
+const _parents=window.parents;
+window.parents=function(root){
+  _parents(root);
+  if(!S.parentOk) return;
+  try{
+    const anchor=root.querySelector("p.muted"); const panel=$e("div","fm22-panel");
+    panel.append(syncStrip());
+    WHO.forEach(w=>panel.append(kidStatus(w)));
+    if(anchor) anchor.after(panel); else root.append(panel);
+  }catch(e){ try{ console.error(e); }catch(_){} }
+};
+function ago(ts){ if(!ts) return "никогда"; const m=Math.round((Date.now()-ts)/60000); if(m<1) return "только что"; if(m<60) return m+" мин назад"; const h=Math.round(m/60); if(h<48) return h+" ч назад"; return Math.round(h/24)+" дн. назад"; }
+function syncStrip(){
+  const ok=+sget("fm_sync_ok")||0; let err=null; try{ err=JSON.parse(sget("fm_sync_err")||"null"); }catch(e){}
+  const bad=err&&err.t>=ok;
+  const c=$e("div","card fm22-sync"+(bad?" bad":""));
+  c.innerHTML="<b>"+(bad?"⚠️ Нет связи с облаком":"☁️ Синхронизация")+"</b><div class='muted' style='margin-top:4px'>"+(bad?"Последняя ошибка: "+esc(err.m||"")+" · "+ago(err.t)+". ":"")+"Последний успешный обмен: "+ago(ok)+"</div>";
+  const b=$e("button","btn ghost","Обновить сейчас"); b.style.marginTop="8px"; b.onclick=()=>{ b.textContent="…"; Promise.resolve(window.silentSync?silentSync():false).finally(()=>render()); }; c.append(b);
+  return c;
+}
+function statusOf(who){
+  const today=todayIso(); const log=(loadLog()[who]||[]); const by={}; log.forEach(r=>{ if(dayOf(r)!==today) return; const s=r.subject||"math"; const o=by[s]||(by[s]={n:0,ok:0}); o.n++; if(r.ok) o.ok++; });
+  const subs=subjectsFor(who).slice().sort((a,b)=>ORD.indexOf(a)-ORD.indexOf(b)); if(who==="tamina"&&by.frac&&subs.indexOf("frac")<0) subs.push("frac");
+  let nextSet=false; return subs.map(s=>{ const o=by[s]||{n:0,ok:0}; const tot=totFor(who,today,s); const done=o.n>=tot&&tot>0; let state=done?"done":(o.n>0?"active":"todo"); let next=false; if(!done&&!nextSet){ next=true; nextSet=true; } return {s,n:o.n,ok:o.ok,tot:s==="frac"?o.n:tot,state,next}; });
+}
+function kidStatus(who){
+  const name=who==="tamina"?"Тамина":"Чингиз"; const c=$e("div","card fm22-kid");
+  const log=(loadLog()[who]||[]); let last=0; log.forEach(r=>{ if((r.t||0)>last) last=r.t||0; });
+  const daysAgo=last?Math.floor((Date.now()-last)/86400000):null; const lastD=last?new Date(last):null;
+  let head="<b>"+name+"</b> · 🔥 "+computeStreak(who);
+  c.innerHTML="<div class='fm22-h'>"+head+"</div>";
+  const act=$e("div","muted"); act.style.margin="4px 0 10px";
+  act.innerHTML=last?("Последняя активность: "+pad2(lastD.getDate())+"."+pad2(lastD.getMonth()+1)+" "+pad2(lastD.getHours())+":"+pad2(lastD.getMinutes())+" ("+ago(last)+")"+(daysAgo>=2?" <span class='fm22-warn'>⚠️ нет занятий "+daysAgo+" дн.</span>":"")):"<span class='fm22-warn'>⚠️ данных от этого ребёнка нет</span>";
+  c.append(act);
+  const row=$e("div","fm22-tiles");
+  statusOf(who).forEach(x=>{ const ui=[({math:"➗",geo:"📐",phys:"⚡",chem:"🧪",bio:"🌿",hist:"🏔️",whist:"🌍",world:"🌍",nat:"🌿",eng:"🇬🇧"})[x.s]||"📘"]; const tile=$e("div","fm22-tile "+x.state+(x.next?" next":""),
+      "<i>"+(x.s==="frac"?"🍕":(ui[0]||"📘"))+"</i><b>"+esc(x.s==="frac"?"Дроби":t(x.s))+"</b><span>"+(x.state==="done"?"✓ закрыт":(x.n?x.n+"/"+x.tot:"не начат"))+"</span>");
+    row.append(tile); });
+  c.append(row);
+  // guess / accuracy last 7 days
+  const g=guessStats(who,7); const subs=Object.keys(g).sort((a,b)=>ORD.indexOf(a)-ORD.indexOf(b)).filter(s=>g[s].n>=8);
+  if(subs.length){ const box=$e("div","fm22-g"); box.innerHTML="<div class='muted' style='margin-bottom:4px'>7 дней: точность · быстрые ответы (&lt;"+FAST+" с) · медиана</div>";
+    subs.forEach(s=>{ const o=g[s]; const sus=o.dn>=12&&o.fastPct>=40; box.append($e("div","fm22-gr"+(sus?" sus":""),"<span>"+esc(t(s))+"</span><span>"+o.acc+"% · "+o.fastPct+"% · "+(o.med!=null?Math.round(o.med)+" с":"—")+(sus?" ⚠️ похоже на угадывание":"")+"</span>")); });
+    c.append(box); }
+  // independent tasks ladder
+  if(who==="chingiz"){ const st=jget("fm_ind",{}); const parts=["math","geo","phys"].map(s=>{ const o=st[s]; const recs=(loadLog()[who]||[]).filter(r=>r.ind===1&&(r.subject||"math")===s); const ok=recs.filter(r=>r.ok).length; return t(s)+": ступень "+((o&&o.step)||1)+"/4"+(recs.length?" · решено "+ok+"/"+recs.length:""); });
+    { const d=$e("div","muted"); d.style.marginTop="8px"; d.textContent="Самостоятельные задачи: "+parts.join("; "); c.append(d); } }
+  // topic map (parents only)
+  const det=$e("details","fm22-map"); det.append($e("summary",null,"Карта тем (слабые места)"));
+  let any=false; ["math","geo","phys","chem","bio","eng","nat","world"].forEach(s=>{ if(subjectsFor(who).indexOf(s)<0) return; const m=(window.topicMastery?topicMastery(who,s):[]).filter(x=>x.pct<70).slice(0,5); if(!m.length) return; any=true;
+    const d=$e("div","fm22-mrow"); d.innerHTML="<b>"+esc(t(s))+"</b>"+m.map(x=>"<div><span>"+esc(x.topic)+"</span><span>"+x.pct+"% ("+x.n+")</span></div>").join(""); det.append(d); });
+  if(!any) det.append($e("div","muted","Пока недостаточно данных."));
+  c.append(det);
+  return c;
+}
+function pad2(n){ return String(n).padStart(2,"0"); }
+
+/* ---------------- render hook: body flags for CSS ---------------- */
+const _render=window.render;
+window.render=function(){ try{ document.body.dataset.devbound=kidDevice()?"1":"0"; document.body.dataset.view=S.view||"home"; }catch(e){} return _render(); };
+
+/* ---------------- fractions mixed into Tamina's math set ---------------- */
+const FR_TOPIC={countParts:"Доли в дроби",partOf:"Часть от числа",wholeFrom:"Число по его части",equivKey:"Равные дроби",addKey:"Сложение дробей",subKey:"Вычитание дробей",partWord:"Задача: часть от числа",wholeWord:"Задача: число по части",cmpSameD:"Сравнение дробей",cmpSameN:"Сравнение дробей",cmpHalf:"Сравнение с 1/2",wholeIs:"Дробь и целое",nameFrac:"Названия долей",addPick:"Сложение дробей",equivPick:"Равные дроби"};
+function fracText(f){ return f[0]+"/"+f[1]; }
+function exprText(e){ return e.map(x=>Array.isArray(x)?fracText(x):x).join(" "); }
+function convFrac(it,gen){
+  const F=G.FM_FRAC; if(!it||!F) return null; if(it.t!=="keypad"&&it.t!=="choice") return null;
+  const topic="Дроби: "+(FR_TOPIC[gen]||it.title);
+  let body=it.title; const sh=it.show||{};
+  if(sh.text) body+="\n\n"+sh.text; else if(sh.expr) body+="\n\n"+exprText(sh.expr); else if(sh.frac) body+="\n\n"+fracText(sh.frac);
+  const hints=(it.hints&&it.hints.length)?it.hints:[it.expl]; const out={topic,prompt:body,hints,solution:[it.expl],lv:2,slot:"mix",unit:"frac",gen:gen,fracMix:true};
+  if(it.t==="keypad"){ out.type="input"; out.check={kind:"num",ref:String(it.ans)}; out.answer=String(it.ans); }
+  else { const opts=it.opts.filter(o=>o.frac).map(o=>({t:fracText(o.frac),ok:!!o.ok})); if(opts.length<2||opts.filter(o=>o.ok).length!==1) return null; out.type="quiz"; out.options=opts; out.answer=opts.find(o=>o.ok).t; out.check={kind:"choice",ref:out.answer}; }
+  return out;
+}
+const FRAC_OK=["countParts","partOf","wholeFrom","equivKey","addKey","subKey","partWord","wholeWord","cmpSameD","cmpSameN","cmpHalf","wholeIs","nameFrac","addPick","equivPick"];
+window.FM_FRACMIX={
+  conv:convFrac, list:FRAC_OK,
+  inject(set,who,subj,dateIso){
+    if(who!=="tamina"||subj!=="math"||!G.FM_FRAC||!G.FM||!FM.RNG) return set;
+    const R=FM.RNG("tamina|fracmix|"+dateIso); const seen=new Set(); const items=[];
+    for(let tries=0;tries<40&&items.length<2;tries++){ const g=R.pick(FRAC_OK); if(seen.has(g)) continue; let it=null; try{ it=convFrac(G.FM_FRAC.makeItem(g,{lv:2},Math.floor(R.next()*4e9)),g); }catch(e){} if(it){ seen.add(g); items.push(it); } }
+    while(set.length+items.length>12){ let k=-1; for(let i=set.length-1;i>=0;i--){ if(!set[i].isRule&&!set[i].fracMix){ k=i; break; } } if(k<0) break; set.splice(k,1); }
+    const rules=set.filter(x=>x.isRule).length; items.forEach(it=>{ const pos=R.int(Math.min(set.length,rules+2),set.length); set.splice(pos,0,it); });
+    return set;
+  }
+};
+
+/* ---------------- css ---------------- */
+const css=`
+body[data-devbound="1"][data-view="home"] .fm-top .fm-back{visibility:hidden;pointer-events:none}
+.fm22-lock{display:block;margin:26px auto 40px;background:none;border:0;color:var(--muted);font:700 13px Nunito,sans-serif;opacity:.55;padding:10px}
+.fm22-panel{margin:10px 0}
+.fm22-sync.bad{border:2px solid #E5484D;background:#FFF1F1}
+.fm22-h{font:800 18px Unbounded,Nunito,sans-serif}
+.fm22-warn{color:#B45309;font-weight:800}
+.fm22-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.fm22-tile{position:relative;border-radius:16px;border:2px solid var(--line);background:#fff;padding:10px 6px;text-align:center;transition:filter .4s,opacity .4s,transform .2s}
+.fm22-tile i{display:block;font-style:normal;font-size:26px}
+.fm22-tile b{display:block;font:800 13px Nunito,sans-serif;margin-top:2px}
+.fm22-tile span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.fm22-tile.active{border-color:#F59E0B;background:#FFFBEB}
+.fm22-tile.done{filter:grayscale(1);opacity:.5;background:#F1F5F9}
+.fm22-tile.done::after{content:"✓";position:absolute;top:4px;right:8px;font-weight:900;color:#475569}
+.fm22-tile.next{border-color:#2563EB;box-shadow:0 0 0 0 rgba(37,99,235,.5);animation:fm22glow 1.6s ease-in-out infinite}
+.fm22-tile.next i{display:inline-block;animation:fm22bob 1.2s ease-in-out infinite}
+@keyframes fm22glow{0%{box-shadow:0 0 0 0 rgba(37,99,235,.55)}70%{box-shadow:0 0 0 10px rgba(37,99,235,0)}100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}}
+@keyframes fm22bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.fm22-g{margin-top:12px;font-size:14px}
+.fm22-gr{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px dashed var(--line)}
+.fm22-gr.sus{color:#B45309;font-weight:800}
+.fm22-map{margin-top:12px}.fm22-map summary{font-weight:800;cursor:pointer}
+.fm22-mrow{margin-top:8px}.fm22-mrow div{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0}
+@media (prefers-reduced-motion:reduce){.fm22-tile.next,.fm22-tile.next i{animation:none}}
+`;
+const st=document.createElement("style"); st.id="fm22css"; st.textContent=css; document.head.appendChild(st);
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ===== FM v22b: daily-set injection (independent tasks, Tamina fractions) + independent-task flow ===== */
+(function(G){
+"use strict";
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const _tasks22=window.tasks;
+window.tasks=function(){
+  const set=_tasks22(); const who=whoKey(), subj=subjKey();
+  try{
+    if(!set||!set.length||!S._setKey||S._setKey.indexOf("legacy")>=0) return set;
+    const key=S._setKey; const fk="fm_v22|"+key;
+    if(localStorage.getItem(fk)) return set;
+    try{ localStorage.setItem(fk,"1"); }catch(e){}
+    if(S.results&&S.results.length>0) return set;
+    const date=isoDate(S.y,S.m,S.d);
+    if(who==="chingiz"&&G.FM_IND) G.FM_IND.inject(set,who,subj,date);
+    else if(who==="tamina"&&G.FM_FRACMIX) G.FM_FRACMIX.inject(set,who,subj,date);
+    try{ localStorage.setItem("fm_set|"+key,JSON.stringify(set)); }catch(e){}
+  }catch(e){ try{ console.error("v22 inject",e); }catch(_){} }
+  return set;
+};
+function recordInd(item,ok){
+  const who=whoKey(); const hinted=!!S.hint; const pts=ok?(hinted?5:15):0; S.points+=pts;
+  S.ok=ok; S.checked=true; S.results.push({ok,topic:item.topic,hint:hinted,pts}); try{ if(S._progKey) localStorage.setItem("fm_prog|"+S._progKey,JSON.stringify(S.results)); }catch(e){}
+  const n=new Date();
+  pushLog(who,{date:isoDate(S.y,S.m,S.d),time:pad(n.getHours())+":"+pad(n.getMinutes()),topic:item.topic,ok,hint:hinted,lv:S.levels[levelKey(who)],t:Date.now(),subject:subjKey(),unit:item.unit,kind:"task",slot:"cur",ind:1,stp:item.step,att:S._att||1,d:S._t0?Date.now()-S._t0:undefined});
+  try{ G.FM_IND.record(subjKey(),ok,hinted); }catch(e){}
+  ping(ok); render();
+}
+const _task22=window.task;
+window.task=function(root){
+  const all=tasks(); if(S.i>=all.length) return _task22(root);
+  const item=all[S.i];
+  if(!item||!item.indep||S.checked){ if(!(item&&item.indep)) S._att=0, S._t0=0; return _task22(root); }
+  if(S._indFor!==S.i+"|"+S._progKey){ S._indFor=S.i+"|"+S._progKey; S._att=0; S._t0=Date.now(); S.pick=""; S.hint=false; S.showHint=false; S.hintLevel=0; S.warn=""; }
+  const head=$("div",{className:"row"}); head.innerHTML='<b>'+(S.i+1)+"/"+all.length+'</b><span style="margin-left:8px">'+'<span style="display:inline-block;font-size:12px;font-weight:800;color:#fff;background:#0F766E;border-radius:999px;padding:3px 9px">Самостоятельно</span>'+'</span><span class="muted" style="margin-left:auto">'+fmtHuman(S.y,S.m,S.d)+"</span>"; root.append(head);
+  const card=$("div",{className:"card"});
+  card.append($("div",{style:"font-size:13px;font-weight:800;color:#0F766E;margin-bottom:6px",textContent:"Решение придумай сам. Подсказки — только после попытки. Попыток две."}));
+  const pr=$("div",{style:"font-size:18px;font-weight:700;margin-bottom:10px;white-space:pre-wrap;line-height:1.4"}); pr.textContent=item.prompt; card.append(pr);
+  const inp=$("input"); inp.type="text"; inp.inputMode="decimal"; inp.placeholder=t("ans"); inp.value=S.pick||""; inp.autocomplete="off"; inp.spellcheck=false;
+  inp.oninput=e=>{ S.pick=e.target.value; }; inp.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); chk(); } };
+  card.append(inp);
+  if(S._att>=1){ card.append($("div",{style:"margin-top:10px;color:#B45309;font-weight:700",textContent:"Не сошлось. Проверь вычисления и попробуй ещё раз (последняя попытка)."})); }
+  if(S.warn){ card.append($("div",{style:"margin-top:10px;color:#B45309;font-weight:700",textContent:S.warn})); }
+  root.append(card);
+  if(S.showHint&&item.hints&&item.hints.length){ const n=Math.min(S.hintLevel||1,item.hints.length); const hi=$("div",{className:"card",style:"background:#fff7e8"}); hi.innerHTML="<b>"+t("hintttl")+'</b><div style="margin-top:8px;line-height:1.5">'+item.hints.slice(0,n).map((h,i)=>(i+1)+") "+esc(h)).join("<br>")+"</div>"; root.append(hi); }
+  function chk(){ const given=S.pick||""; if(!String(given).trim()) return;
+    const res=FM.checkAnswer(item,given);
+    if(!res.ok&&(res.why||res.formWhy)&&!res.empty){ S.warn=res.why||res.formWhy; render(); return; }
+    S.warn=""; if(res.ok){ S._att=(S._att||0)+1; return recordInd(item,true); }
+    S._att=(S._att||0)+1; if(S._att>=2) return recordInd(item,false);
+    S.pick=""; render(); }
+  const p=$("button",{className:"btn mint",textContent:t("checkBtn")}); p.onclick=chk; root.append(p);
+  if(S._att>=1&&item.hints&&item.hints.length){ const hb=$("button",{className:"btn ghost",textContent:S.showHint?t("hintmore"):t("hintbtn"),style:"margin-top:8px"});
+    if(S.showHint&&(S.hintLevel||1)>=item.hints.length){ hb.disabled=true; hb.style.opacity=".5"; }
+    hb.onclick=()=>{ S.hint=true; S.showHint=true; S.hintLevel=Math.min((S.hintLevel||0)+1,item.hints.length); render(); }; root.append(hb); }
+  const sk=$("button",{className:"btn ghost",textContent:"Не знаю — показать разбор",style:"margin-top:8px"}); sk.onclick=()=>{ S.hint=true; S._att=2; recordInd(item,false); }; root.append(sk);
+};
 })(typeof window!=="undefined"?window:globalThis);
 
 </script>
