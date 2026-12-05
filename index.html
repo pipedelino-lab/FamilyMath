@@ -10779,19 +10779,11 @@ window.kidCard=function(root,id,title){
     const weak=Object.entries(weakAll).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]+" ×"+x[1]);
     if(weak.length) c.append($("div",{style:"color:var(--bad);margin-top:6px",textContent:t("weak")+": "+weak.join(", ")}));
   }
-  // where is the class
-  Object.keys(COURSE_MAP[id]||{}).forEach(s=>{ const co=courseFor(id,s); if(!co||co.mix) return;
-    const wrap=$("div",{style:"margin-top:12px"}); wrap.append($("div",{className:"muted",textContent:t("setPos")+" · "+t(s)}));
-    const sel=$("select",{style:"width:100%;padding:10px;border-radius:12px;border:1px solid #d5e4f7;font-size:15px;margin-top:4px;background:#fff"});
-    const cur=co.units[posOf(co)].id; let lastSec="", og=null;
-    co.units.forEach(u=>{ if(u.sec!==lastSec){ og=$("optgroup",{label:u.sec}); sel.append(og); lastSec=u.sec; } const o=$("option",{value:u.id,textContent:u.id+" "+u.title}); if(u.id===cur) o.selected=true; og.append(o); });
-    sel.onchange=()=>{ setPos(co,sel.value); S._setKey=null; S._progKey=null; render(); };
-    wrap.append(sel); c.append(wrap); });
   c.append($("div",{className:"muted",style:"margin-top:10px",textContent:t("diff")+" · "+t(subjKey())})); c.append(levelRow(id));
   root.append(c);
 };
 const _parents=window.parents;
-window.parents=function(root){ _parents(root); if(S.parentOk){ const n=root.querySelector("p.muted"); if(n) n.after($("p",{className:"muted",textContent:t("posHint")})); } };
+window.parents=function(root){ _parents(root); };
 
 /* ---- olympiad tab (every two weeks) ---- */
 window.olympView=function(root){
@@ -13894,10 +13886,12 @@ function lset(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} 
 /* ---------- 1. позиции класса (одноразово, не перезаписывают более свежие правки родителей) ---------- */
 const EPOCH=Date.UTC(2026,11,5,13,30);
 const CLASS_POS={alg7:"3.1.1",geo7:"2.2",phys7:"12"};
+const DEF={alg7:"3.1.1",geo7:"2.2",phys7:"12",math3:"t11",chem7:"2",bio7:"3",histkz7:"2",whist7:"2",eng7:"1",eng3:"2",world3:"2",nat3:"2"};
 function migratePos(){
   try{
     const o=lget("fm_pos",{}); let ch=false;
-    Object.keys(CLASS_POS).forEach(k=>{ const p=o[k]; if(!p||!(p.at>=EPOCH)){ o[k]={id:CLASS_POS[k],at:Date.now()}; ch=true; } });
+    Object.keys(DEF).forEach(k=>{ const p=o[k];
+      if(!p||!(p.at>=EPOCH)){ const id=CLASS_POS[k]||(p&&p.id)||DEF[k]; o[k]={id:id,at:EPOCH}; ch=true; } });
     if(ch){ lset("fm_pos",o); try{ stampFamily(); }catch(e){} try{ if(cloudUrl()) cloudPush().catch(()=>{}); }catch(e){} }
   }catch(e){}
 }
@@ -13944,6 +13938,13 @@ if(IND){
     return set;
   };
 }
+
+
+/* теги тем у прежних шаблонов самостоятельных задач */
+(function(){ const T={g_parallel:"3.1",g_parexpr:"3.1",g_isostrap:"2.2",g_isosang:"2.2",g_bisbis:"2.2",g_bisalt:"2.2",g_incenter:"2.2",g_excenter:"2.2",g_exterior:"3.2",g_ratio:"3.2",g_30deg:"3.3",g_third:"3.4",g_counttri:"3.4",
+  p_hooke:"13",p_lever:"23",p_alloy:"10",p_mixliq:"10",p_cavity:"20",p_archweight:"20",p_float:"20",p_pressratio:"16",p_hydraulic:"18",p_halftime:"7",p_avgspeed:"7",p_avg3:"7",p_meet:"6",p_catchup:"6",p_trains:"6",p_trainbridge:"6",p_circle:"6",p_river:"6",p_escalator:"6",
+  m_percent2:"0.2",m_diffsq:"5.2",m_sumprod:"5.1",m_xplus:"6."};
+  if(IND) IND.GENS.forEach(g=>{ if(!g.tag&&T[g.id]) g.tag=T[g.id]; }); })();
 
 /* ---------- 3. запоминаем последний введённый ответ ---------- */
 try{
@@ -14133,7 +14134,7 @@ window.parents=function(root){
 };
 
 /* ---------- 10. автоматический ход по программе (алгебра, геометрия, физика 7 кл.) ---------- */
-const AUTO={alg7:1,geo7:1,phys7:1};
+const AUTO=DEF;
 const YEAR_END=Date.UTC(2027,4,25);            // конец учебного года (приблизительно)
 const BREAKS=[[Date.UTC(2026,11,28),Date.UTC(2027,0,7)],[Date.UTC(2027,2,15),Date.UTC(2027,2,21)]]; // каникулы (приблизительно)
 const DAY=86400000;
@@ -14141,7 +14142,7 @@ function localDay(ts){ const d=new Date(ts); return Date.UTC(d.getFullYear(),d.g
 function teachDays(a,b){ let n=0; for(let t=localDay(a);t<localDay(b);t+=DAY){ if(BREAKS.some(r=>t>=r[0]&&t<=r[1])) continue; n++; } return n; }
 function unitW(key,u,isLast){
   if(isLast&&(key==="alg7"||key==="geo7")) return 3;
-  const id=String(u.id); if(key==="phys7"){ if(/^g\d/.test(id)) return 0.4; if(/^pb/.test(id)) return 0.5; }
+  const id=String(u.id); if(/^g\d/.test(id)) return 0.4; if(/^(pb|bc|bb)\d/.test(id)) return 0.5;
   return 1;
 }
 function schedule(key,units,i0,at,now){
