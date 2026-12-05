@@ -10553,7 +10553,7 @@ function courseFor(who,subj){ const k=(COURSE_MAP[who]||{})[subj]; return k?FM.C
 window.courseFor=courseFor; window.posOf=posOf;
 function loadPos(){ try{ return JSON.parse(localStorage.getItem("fm_pos")||"{}"); }catch(e){ return {}; } }
 function savePos(o){ try{ localStorage.setItem("fm_pos",JSON.stringify(o)); }catch(e){} }
-function posOf(c){ const p=loadPos()[c.key]; const id=(p&&p.id)||POS_DEFAULT[c.key]; let i=c.units.findIndex(u=>u.id===id); if(i<0) i=0; return i; }
+function posOf(c){ const p=loadPos()[c.key]; const id=(p&&p.id)||POS_DEFAULT[c.key]; let i=c.units.findIndex(u=>u.id===id); if(i<0) i=0; if(window.FM_AUTOPOS&&p&&p.id) i=window.FM_AUTOPOS(c,i,p.at); return i; }
 function setPos(c,id){ const o=loadPos(); o[c.key]={id:id,at:Date.now()}; savePos(o); stampFamily(); if(cloudUrl()) cloudPush().catch(()=>{}); }
 window.setPos=setPos;
 /* sync positions through the family pack */
@@ -14131,6 +14131,29 @@ window.parents=function(root){
     c.innerHTML=h; const anchor=root.querySelector(".fm22-panel"); if(anchor) anchor.after(c); else root.append(c);
   }catch(e){ try{ console.error("fm25 parents",e); }catch(_){} }
 };
+
+/* ---------- 10. автоматический ход по программе (алгебра, геометрия, физика 7 кл.) ---------- */
+const AUTO={alg7:1,geo7:1,phys7:1};
+const YEAR_END=Date.UTC(2027,4,25);            // конец учебного года (приблизительно)
+const BREAKS=[[Date.UTC(2026,11,28),Date.UTC(2027,0,7)],[Date.UTC(2027,2,15),Date.UTC(2027,2,21)]]; // каникулы (приблизительно)
+const DAY=86400000;
+function localDay(ts){ const d=new Date(ts); return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()); }
+function teachDays(a,b){ let n=0; for(let t=localDay(a);t<localDay(b);t+=DAY){ if(BREAKS.some(r=>t>=r[0]&&t<=r[1])) continue; n++; } return n; }
+function unitW(key,u,isLast){
+  if(isLast&&(key==="alg7"||key==="geo7")) return 3;
+  const id=String(u.id); if(key==="phys7"){ if(/^g\d/.test(id)) return 0.4; if(/^pb/.test(id)) return 0.5; }
+  return 1;
+}
+function schedule(key,units,i0,at,now){
+  const n=units.length; if(i0>=n-1) return Math.min(i0,n-1);
+  const total=teachDays(at,YEAR_END); if(total<=0) return n-1;
+  const f=Math.max(0,Math.min(1,teachDays(at,now)/total));
+  const ws=[]; let W=0; for(let i=i0;i<n;i++){ const w=unitW(key,units[i],i===n-1); ws.push(w); W+=w; }
+  let cum=0; for(let k=0;k<ws.length;k++){ cum+=ws[k]; if(f*W<cum-1e-9) return i0+k; }
+  return n-1;
+}
+window.FM_AUTOPOS=function(c,i,at){ try{ if(!AUTO[c.key]||!at) return i; return schedule(c.key,c.units,i,at,Date.now()); }catch(e){ return i; } };
+G.FM_SCHEDULE={schedule,teachDays,AUTO,YEAR_END};
 G.FM_TUTOR={open:openTutor,diagnose,migratePos};
 })(typeof window!=="undefined"?window:globalThis);
 
