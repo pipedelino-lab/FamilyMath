@@ -13698,6 +13698,444 @@ G.FM_LOGIC={ buildSession, state:()=>state().s, diagStep };
 
 </script>
 <script>
+/* ===== FM_IND: задачи «на самостоятельное решение», привязанные к теме класса (функции / равнобедренный треугольник / сила тяжести) ===== */
+(function(G){
+"use strict";
+const IND=G.FM_IND; if(!IND) return;
+const MN="−";
+const dec=v=>String(v).replace(".",",");
+function def(subj,step,id,topic,tag,make){ IND.GENS.push({subj,step,id,topic,tag,make}); }
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const sgn=(k)=>k<0?MN+Math.abs(k):String(k);
+const lin=(k,b)=>"y = "+(k===1?"":k===-1?MN:sgn(k))+"x"+(b===0?"":(b>0?" + "+b:" "+MN+" "+Math.abs(b)));
+
+/* ---------------- МАТЕМАТИКА: функции (темы 3.*) ---------------- */
+def("math",1,"mc_comp","Значение функции","3.",(r)=>{
+  const a=r.int(2,5), b=r.int(-6,6), p=r.int(1,6); const f=x=>a*x+b; const ans=f(f(p)); if(ans<=1) return null;
+  return {prompt:`Функция задана формулой f(x) = ${a}x ${b<0?MN+" "+Math.abs(b):"+ "+b}. Найдите f(f(${p})).`,ans,
+    hints:["Сначала найдите значение внутренней функции f("+p+"). Что теперь подставлять в формулу?","Результат первого вычисления станет новым значением x."],
+    sol:[`f(${p}) = ${a}·${p} ${b<0?MN:"+"} ${Math.abs(b)} = ${f(p)}.`,`f(f(${p})) = f(${f(p)}) = ${a}·${f(p)} ${b<0?MN:"+"} ${Math.abs(b)} = ${ans}.`],chk:()=>{ const g=(x)=>{ let y=a*x; y+=b; return y; }; return g(g(p)); }};
+});
+def("math",1,"mc_twopts","Линейная функция по двум точкам","3.",(r)=>{
+  const k=r.pick([-4,-3,-2,2,3,4,5]), b=r.int(-9,9), x1=r.int(-3,2), x2=x1+r.int(2,5), x3=r.int(6,12); const y1=k*x1+b, y2=k*x2+b; const ans=k*x3+b; if(ans<=1) return null;
+  return {prompt:`График линейной функции y = kx + b проходит через точки (${sgn(x1)}; ${sgn(y1)}) и (${x2}; ${sgn(y2)}). Найдите значение функции при x = ${x3}.`,ans,
+    hints:["Подставьте координаты каждой точки в формулу y = kx + b — получится два уравнения с k и b.","Вычтите одно уравнение из другого, чтобы найти k."],
+    sol:[`${sgn(y1)} = k·(${sgn(x1)}) + b и ${sgn(y2)} = k·${x2} + b. Вычитаем: ${sgn(y2-y1)} = k·${x2-x1}, k = ${sgn(k)}.`,`b = ${sgn(y1)} ${MN} (${sgn(k)})·(${sgn(x1)}) = ${sgn(b)}. При x = ${x3}: y = ${k}·${x3} ${b<0?MN:"+"} ${Math.abs(b)} = ${ans}.`],
+    chk:()=>{ for(let kk=-20;kk<=20;kk++) for(let bb=-40;bb<=40;bb++) if(kk*x1+bb===y1&&kk*x2+bb===y2) return kk*x3+bb; }};
+});
+def("math",1,"mc_table","Функция по таблице","3.",(r)=>{
+  const k=r.int(2,7), b=r.int(-5,8), x0=r.int(1,3), n=r.int(10,40); const xs=[x0,x0+1,x0+2,x0+3]; const ys=xs.map(x=>k*x+b); const ans=k*n+b;
+  return {prompt:`Функция задана таблицей:\nx: ${xs.join(", ")}\ny: ${ys.join(", ")}\nЗависимость линейная. Найдите значение функции при x = ${n}.`,ans,
+    hints:["На сколько меняется y, когда x увеличивается на 1? Это число постоянно?","Это число — k. Затем найдите b по любой точке из таблицы."],
+    sol:[`При росте x на 1 значение y растёт на ${k}, значит k = ${k}.`,`b = ${ys[0]} ${MN} ${k}·${xs[0]} = ${b}. Значит y = ${k}x ${b<0?MN:"+"} ${Math.abs(b)}, при x = ${n}: ${ans}.`],chk:()=>{ const kk=ys[1]-ys[0]; const bb=ys[0]-kk*xs[0]; return kk*n+bb; }};
+});
+def("math",2,"mc_parallel","Параллельные прямые","3.",(r)=>{
+  const k=r.pick([-3,-2,2,3,4,5]), c=r.int(-8,8), p=r.int(-4,5), b=r.int(3,14), q=k*p+b; const ans=b;
+  return {prompt:`График функции y = kx + b параллелен прямой ${lin(k,c)} и проходит через точку (${sgn(p)}; ${sgn(q)}). Найдите b.`,ans:ans,
+    hints:["Какое условие на коэффициент k нужно для параллельных прямых?","Когда k известен, подставьте координаты точки в y = kx + b."],
+    sol:[`Параллельные прямые имеют равные угловые коэффициенты: k = ${sgn(k)}.`,`Подставляем точку: ${sgn(q)} = ${sgn(k)}·${sgn(p)} + b, откуда b = ${sgn(b)}.`],chk:()=>{ for(let bb=-60;bb<=60;bb++) if(k*p+bb===q) return bb; }};
+});
+def("math",2,"mc_area","Площадь треугольника с осями","3.",(r)=>{
+  const k=r.pick([1,2,4,5,8]), m=r.int(1,5); let b=k*m*2; // b^2/(2k)= (2km)^2/(2k)=2km^2
+  const s=r.pick([-1,1]); const kk=s*k; const bb=r.pick([-1,1])*b; const ans=Math.abs(bb*bb/(2*kk));
+  if(!Number.isInteger(ans)||ans<=1) return null;
+  return {prompt:`Прямая ${lin(kk,bb)} пересекает оси координат в точках A (на оси Ox) и B (на оси Oy). Найдите площадь треугольника OAB, где O — начало координат.`,ans,
+    hints:["Найдите точку пересечения с осью Oy (подставьте x = 0) и с осью Ox (подставьте y = 0).","Треугольник OAB — прямоугольный, его катеты лежат на осях."],
+    sol:[`При x = 0: y = ${sgn(bb)}, значит OB = ${Math.abs(bb)}. При y = 0: x = ${sgn(-bb/kk)}, поэтому OA = ${Math.abs(bb/kk)}.`,`Площадь = ½·OA·OB = ½·${Math.abs(bb/kk)}·${Math.abs(bb)} = ${ans}.`],chk:()=>{ const xa=-bb/kk; return Math.abs(xa*bb)/2; }};
+});
+def("math",2,"mc_cross","Пересечение прямых","3.",(r)=>{
+  const x0=r.int(-5,6), y0=r.int(-6,9); let k1=r.int(-4,4), k2=r.int(-4,4); if(k1===k2||k1===0||k2===0) return null; const b1=y0-k1*x0, b2=y0-k2*x0; const ans=x0+y0; if(ans<=1) return null;
+  return {prompt:`Прямые ${lin(k1,b1)} и ${lin(k2,b2)} пересекаются в точке M. Найдите сумму координат точки M (x + y).`,ans,
+    hints:["В точке пересечения значения y у обеих функций равны. Приравняйте правые части.","Решите получившееся уравнение, затем найдите y по любой из формул."],
+    sol:[`${k1}x ${b1<0?MN:"+"} ${Math.abs(b1)} = ${k2}x ${b2<0?MN:"+"} ${Math.abs(b2)} ⇒ x = ${sgn(x0)}.`,`y = ${k1}·${sgn(x0)} ${b1<0?MN:"+"} ${Math.abs(b1)} = ${sgn(y0)}. Сумма: ${ans}.`],chk:()=>{ for(let x=-30;x<=30;x++) if(k1*x+b1===k2*x+b2) return x+(k1*x+b1); }};
+});
+def("math",3,"mc_param","Параметр: параллельность","3.",(r)=>{
+  const A=r.int(2,9), m=r.int(1,6), n=r.int(1,6); // k1=a+m, k2=2a-n; a=m+n
+  const a=m+n; const k1=`(a ${m>=0?"+":MN} ${m})`, k2=`(2a ${MN} ${n})`; if(a+m===2*a-n&&false) return null;
+  return {prompt:`При каком значении a графики функций y = (a + ${m})x + 5 и y = (2a ${MN} ${n})x ${MN} 3 параллельны?`,ans:a,
+    hints:["Какое условие связывает угловые коэффициенты параллельных прямых?","Приравняйте коэффициенты при x. Проверьте также, что свободные члены различны."],
+    sol:[`Параллельны, если коэффициенты при x равны, а свободные члены различны (5 ≠ ${MN}3).`,`a + ${m} = 2a ${MN} ${n} ⇒ a = ${m+n}.`],chk:()=>{ for(let x=-50;x<=50;x++) if(x+m===2*x-n) return x; }};
+});
+def("math",3,"mc_count","Значения функции в промежутке","3.",(r)=>{
+  const k=r.int(2,5), b=r.int(-6,8), lo=r.int(-10,0), hi=lo+r.int(15,40);
+  let c=0; for(let x=-30;x<=30;x++){ const y=k*x+b; if(y>=lo&&y<=hi) c++; } if(c<4) return null;
+  return {prompt:`Сколько целых значений x в промежутке [${MN}30; 30] таких, что значение функции y = ${k}x ${b<0?MN:"+"} ${Math.abs(b)} лежит в промежутке от ${sgn(lo)} до ${hi} включительно?`,ans:c,
+    hints:["Запишите двойное неравенство "+lo+" ≤ "+k+"x + b ≤ "+hi+" и решите его относительно x.","Посчитайте целые числа в получившемся отрезке (оба конца включаются, если это целые числа)."],
+    sol:[`Решаем ${sgn(lo)} ≤ ${k}x ${b<0?MN:"+"} ${Math.abs(b)} ≤ ${hi}: вычитаем свободный член и делим на ${k}.`,`Подходящих целых x: ${c}.`],chk:()=>{ let q=0; for(let x=-30;x<=30;x++){ const y=k*x+b; if(y>=lo&&y<=hi) q++; } return q; }};
+});
+def("math",2,"mc_domain","Область определения","3.",(r)=>{
+  const a=r.int(1,9), b=r.int(1,9); if(a===-b) return null; const N=r.pick([20,25,30]);
+  let c=0; for(let x=-N;x<=N;x++) if((x-a)*(x+b)!==0) c++;
+  return {prompt:`Сколько целых чисел из промежутка [${MN}${N}; ${N}] входят в область определения функции y = (x + 3) / ((x ${MN} ${a})(x + ${b}))?`,ans:c,
+    hints:["Какое значение знаменателя запрещено в дроби?","Найдите все x, при которых знаменатель равен нулю, и вычтите их из общего числа целых чисел промежутка."],
+    sol:[`Знаменатель равен нулю при x = ${a} и x = ${MN}${b} — эти числа не входят в область определения.`,`Всего целых чисел: ${2*N+1}. Остаётся ${2*N+1} ${MN} 2 = ${c}.`],chk:()=>{ let q=0; for(let x=-N;x<=N;x++) if(!((x-a)*(x+b)===0)) q++; return q; }};
+});
+
+/* ---------------- ГЕОМЕТРИЯ: равнобедренный треугольник (тема 2.2) ---------------- */
+def("geo",1,"gc_apex","Углы равнобедренного треугольника","2.2",(r)=>{
+  const v=2*r.int(15,40); const ans=(180-v)/2;
+  return {prompt:`В равнобедренном треугольнике угол при вершине равен ${v}°. Найдите угол при основании (в градусах).`,ans,
+    hints:["Чему равна сумма углов треугольника? Что можно сказать об углах при основании равнобедренного треугольника?","Углы при основании равны."],
+    sol:[`Сумма углов 180°, углы при основании равны между собой.`,`Каждый из них: (180 ${MN} ${v}) : 2 = ${ans}°.`],chk:()=>{ for(let b=1;b<90;b++) if(2*b+v===180) return b; }};
+});
+def("geo",1,"gc_perim","Периметр равнобедренного треугольника","2.2",(r)=>{
+  const a=r.int(5,20), d=r.int(2,9), base=a+d, P=2*a+base; if(base>=2*a) return null;
+  return {prompt:`Периметр равнобедренного треугольника равен ${P} см. Основание на ${d} см длиннее боковой стороны. Найдите боковую сторону (в см).`,ans:a,
+    hints:["Обозначьте боковую сторону x. Как выразить основание?","Периметр = две боковые стороны + основание."],
+    sol:[`Пусть боковая сторона x, тогда основание x + ${d}. Периметр: 2x + (x + ${d}) = ${P}.`,`3x = ${P-d}, x = ${a}.`],chk:()=>{ for(let x=1;x<P;x++) if(2*x+x+d===P) return x; }};
+});
+def("geo",1,"gc_ext","Внешний угол при основании","2.2",(r)=>{
+  const g=r.int(100,140); const ans=2*g-180; if(ans<=2) return null; if(g%1) return null;
+  return {prompt:`Внешний угол при основании равнобедренного треугольника равен ${g}°. Найдите угол при вершине (в градусах).`,ans,
+    hints:["Чему равен внутренний угол при основании, если известен внешний при нём?","Внешний и внутренний углы при одной вершине в сумме дают 180°."],
+    sol:[`Внутренний угол при основании: 180° ${MN} ${g}° = ${180-g}°.`,`Угол при вершине: 180° ${MN} 2·${180-g}° = ${ans}°.`],chk:()=>{ for(let v=1;v<179;v++){ const base=(180-v)/2; if(Math.abs((180-base)-g)<1e-9) return v; } }};
+});
+def("geo",2,"gc_bis","Биссектриса при основании","2.2",(r)=>{
+  const b=2*r.int(20,34); const ans=180-1.5*b; if(!Number.isInteger(ans)) return null;
+  return {prompt:`В равнобедренном треугольнике ABC (AB = BC) углы при основании AC равны ${b}°. Биссектриса угла A пересекает сторону BC в точке D. Найдите угол ADC (в градусах).`,ans,
+    hints:["Найдите угол DAC — какую часть угла A он составляет?","Рассмотрите треугольник ADC: два угла известны, найдите третий."],
+    sol:[`Угол DAC = ${b}°/2 = ${b/2}°, угол C = ${b}°.`,`В треугольнике ADC: угол ADC = 180° ${MN} ${b}° ${MN} ${b/2}° = ${ans}°.`],chk:()=>{ const dac=b/2, c=b; return 180-dac-c; }};
+});
+def("geo",2,"gc_median","Медиана к основанию","2.2",(r)=>{
+  const [p,q,h]=r.pick([[3,4,5],[5,12,13],[8,15,17],[6,8,10],[9,12,15],[12,16,20],[7,24,25],[10,24,26],[15,20,25]]);
+  const P=2*h+2*p, P1=h+p+q, ac=2*p, ab=h, bd=q;
+  return {prompt:`В равнобедренном треугольнике ABC (AB = BC) проведена медиана BD к основанию AC. Периметр треугольника ABC равен ${P} см, периметр треугольника ABD равен ${P1} см. Найдите длину медианы BD (в см).`,ans:bd,
+    hints:["Выразите периметры через AB, AC и BD. Какую часть основания составляет AD?","В равнобедренном треугольнике медиана к основанию делит основание пополам."],
+    sol:[`P(ABC) = 2AB + AC = ${P}; P(ABD) = AB + AD + BD, где AD = AC/2.`,`Удвоим второе: 2·P(ABD) = 2AB + AC + 2BD = ${P} + 2BD = ${2*P1}, откуда BD = ${bd} см.`],chk:()=>{ for(let x=1;x<100;x++) if(2*P1-P===2*x) return x; }};
+});
+def("geo",2,"gc_sides","Какая сторона основание","2.2",(r)=>{
+  const p=r.int(3,9), q=2*p+r.int(1,9); const ans=2*q+p;
+  return {prompt:`Две стороны равнобедренного треугольника равны ${p} см и ${q} см. Найдите периметр треугольника (в см).`,ans,
+    hints:["Какие два варианта возможны: стороны "+p+", "+p+", "+q+" или "+q+", "+q+", "+p+"?","Проверьте для каждого варианта неравенство треугольника: сумма двух сторон больше третьей."],
+    sol:[`Вариант ${p}, ${p}, ${q}: ${p} + ${p} = ${2*p} < ${q}, такого треугольника нет.`,`Вариант ${q}, ${q}, ${p}: условие выполнено. Периметр ${q} + ${q} + ${p} = ${ans} см.`],
+    chk:()=>{ const ok=[]; for(const [x,y,z] of [[p,p,q],[q,q,p]]) if(x+y>z&&x+z>y&&y+z>x) ok.push(x+y+z); return ok.length===1?ok[0]:NaN; }};
+});
+def("geo",3,"gc_vertex","Возможные углы","2.2",(r)=>{
+  const a=r.int(25,85); if(a===60) return null; const ans=180-a;
+  return {prompt:`Один из углов равнобедренного треугольника равен ${a}°. Найдите сумму всех возможных значений его угла при вершине (в градусах). (Угол при вершине — угол между равными сторонами.)`,ans,
+    hints:["Данный угол может быть углом при вершине или углом при основании. Рассмотрите оба случая.","Если данный угол при основании, чему равен угол при вершине?"],
+    sol:[`Случай 1: ${a}° — угол при вершине: значение ${a}°.`,`Случай 2: ${a}° — угол при основании, тогда угол при вершине 180° ${MN} 2·${a}° = ${180-2*a}°. Сумма: ${a} + ${180-2*a} = ${ans}.`],
+    chk:()=>{ const vs=[]; for(let v=1;v<180;v++){ const b=(180-v)/2; if(v===a||b===a) vs.push(v); } return vs.reduce((s,x)=>s+x,0); }};
+});
+def("geo",3,"gc_count","Целочисленные равнобедренные","2.2",(r)=>{
+  const P=r.int(18,40); let c=0; for(let s=1;s<P;s++){ const base=P-2*s; if(base>0&&2*s>base) c++; } if(c<4) return null;
+  return {prompt:`Сколько существует неравных между собой равнобедренных треугольников с целыми длинами сторон и периметром ${P}? (Равносторонний треугольник тоже считается равнобедренным.)`,ans:c,
+    hints:["Обозначьте боковую сторону s и основание b. Как связаны s и b через периметр?","Какому неравенству должны удовлетворять стороны, чтобы треугольник существовал?"],
+    sol:[`b = ${P} ${MN} 2s, нужно b > 0 и 2s > b.`,`Подходящие s: ${c} значений.`],chk:()=>{ let q=0; for(let a=1;a<P;a++) for(let b=1;b<P;b++){ const c2=P-a-b; if(c2<1) continue; if(!((a===b)||(b===c2)||(a===c2))) continue; if(a+b>c2&&a+c2>b&&b+c2>a&&a<=b&&b<=c2) q++; } return q; }};
+});
+def("geo",3,"gc_ratio","Углы в отношении","2.2",(r)=>{
+  const p=r.int(1,3), q=r.int(1,5); const parts=2*p+q; if(180%parts!==0) return null; const ans=q*180/parts;
+  return {prompt:`Углы при основании и при вершине равнобедренного треугольника относятся как ${p} : ${q}. Найдите угол при вершине (в градусах).`,ans,
+    hints:["Один угол при основании составляет p частей, второй тоже p частей, угол при вершине — q частей. Сколько всего частей?","Сумма всех углов — 180°. Найдите, сколько градусов в одной части."],
+    sol:[`Всего частей: ${p} + ${p} + ${q} = ${parts}, одна часть: 180° : ${parts} = ${180/parts}°.`,`Угол при вершине: ${q}·${180/parts} = ${ans}°.`],chk:()=>{ for(let v=1;v<180;v++){ const b=(180-v)/2; if(Math.abs(b*q-v*p)<1e-9) return v; } }};
+});
+
+/* ---------------- ФИЗИКА: сила тяжести, вес (темы 11–13) ---------------- */
+def("phys",1,"pc_weight","Сила тяжести и масса","12",(r)=>{
+  const m=r.int(2,90)*50; const ans=m/1000*10; if(!Number.isInteger(ans)||ans<2) return null;
+  return {prompt:`Найдите силу тяжести, действующую на тело массой ${m} г (принять g = 10 Н/кг). Ответ дайте в ньютонах.`,ans,
+    hints:["В каких единицах нужно выразить массу, чтобы использовать g = 10 Н/кг?","F = m·g."],
+    sol:[`${m} г = ${m/1000} кг.`,`F = m·g = ${m/1000}·10 = ${ans} Н.`],chk:()=>{ const kg=m/1000; return Math.round(kg*10*1e6)/1e6; }};
+});
+def("phys",1,"pc_moon","Сила тяжести на другой планете","12",(r)=>{
+  const k=r.pick([5,6,8]), m=r.int(5,20)*10; const W=m*10/k; if(!Number.isInteger(W)) return null; const gl=10/k;
+  return {prompt:`На Луне сила тяжести в ${k} раз меньше, чем на Земле. Вес космонавта на Луне равен ${W} Н. Какова его масса (в кг)? Принять g = 10 Н/кг для Земли.`,ans:m,
+    hints:["Масса тела не зависит от места, где оно находится. Как найти g на Луне?","Масса = вес : g на Луне. Или: сначала найдите вес на Земле."],
+    sol:[`Вес на Земле в ${k} раз больше: ${W}·${k} = ${W*k} Н.`,`Масса: ${W*k} Н : 10 Н/кг = ${m} кг.`],chk:()=>{ for(let x=1;x<2000;x++) if(x*10/k===W) return x; }};
+});
+def("phys",2,"pc_box","Вес предметов","12",(r)=>{
+  const M=r.int(2,9), n=r.int(10,40), g1=r.pick([100,200,250,400,500]); const ans=(M+n*g1/1000)*10; if(!Number.isInteger(ans)) return null;
+  return {prompt:`В ящике массой ${M} кг лежат ${n} одинаковых шаров по ${g1} г каждый. Ящик стоит на горизонтальном полу. Найдите вес ящика с шарами (принять g = 10 Н/кг), в ньютонах.`,ans,
+    hints:["Сначала найдите общую массу ящика с шарами в одних единицах (килограммы).","Вес тела на горизонтальной опоре равен силе тяжести: P = m·g."],
+    sol:[`Масса шаров: ${n}·${g1} г = ${n*g1/1000} кг. Общая масса: ${M} + ${n*g1/1000} = ${M+n*g1/1000} кг.`,`P = m·g = ${M+n*g1/1000}·10 = ${ans} Н.`],chk:()=>{ const grams=M*1000+n*g1; return grams*10/1000; }};
+});
+def("phys",2,"pc_density","Сила тяжести через плотность","12",(r)=>{
+  const a=r.pick([2,4,5,10]), rho=r.pick([2.5,2.7,7.8,1.0,0.8,8.9,11.3]); const m_g=rho*a*a*a; const F=m_g/1000*10; if(!Number.isInteger(F)||F<2) return null;
+  return {prompt:`Сплошной кубик с ребром ${a} см изготовлен из материала плотностью ${dec(rho)} г/см³. Найдите силу тяжести, действующую на кубик (принять g = 10 Н/кг), в ньютонах.`,ans:F,
+    hints:["Найдите объём кубика в см³, затем массу в граммах по формуле m = ρ·V.","Не забудьте перевести граммы в килограммы перед умножением на g."],
+    sol:[`V = ${a}³ = ${a**3} см³, m = ρ·V = ${dec(rho)}·${a**3} = ${dec(m_g)} г = ${dec(m_g/1000)} кг.`,`F = m·g = ${dec(m_g/1000)}·10 = ${F} Н.`],chk:()=>{ const V=a*a*a; return Math.round(rho*V*10/1000*1e6)/1e6; }};
+});
+def("phys",3,"pc_hooke","Жёсткость пружины по грузу","13",(r)=>{
+  const m=r.pick([1,2,3,4,5]), x=r.pick([2,4,5,10]); const k=m*10/(x/100); if(!Number.isInteger(k)) return null;
+  return {prompt:`К пружине подвесили груз массой ${m} кг, и она удлинилась на ${x} см. Найдите жёсткость пружины (в Н/м). Принять g = 10 Н/кг.`,ans:k,
+    hints:["Какая сила растягивает пружину? Чему она равна?","Закон Гука: F = k·Δl. Переведите удлинение в метры."],
+    sol:[`Сила упругости уравновешивает силу тяжести груза: F = m·g = ${m}·10 = ${m*10} Н.`,`Δl = ${x} см = ${x/100} м, k = F / Δl = ${m*10} / ${x/100} = ${k} Н/м.`],chk:()=>{ for(let kk=1;kk<=5000;kk++) if(Math.abs(kk*(x/100)-m*10)<1e-9) return kk; }};
+});
+def("phys",3,"pc_floor","Сила давления на пол","12",(r)=>{
+  const m=r.int(2,15), F=r.int(1,m*10-5)*1; const ans=m*10-F; if(ans<2) return null;
+  return {prompt:`Тело массой ${m} кг лежит на горизонтальном полу. Его пытаются поднять, действуя на него вертикально вверх силой ${F} Н (тело остаётся на полу). С какой силой тело давит на пол? Принять g = 10 Н/кг.`,ans,
+    hints:["Какие силы действуют на тело по вертикали? Куда направлены?","Тело неподвижно: сумма сил вверх равна сумме сил вниз. Сила давления на пол равна силе реакции пола."],
+    sol:[`Вниз действует сила тяжести ${m}·10 = ${m*10} Н. Вверх — внешняя сила ${F} Н и сила реакции пола N.`,`Равновесие: N + ${F} = ${m*10}, откуда N = ${ans} Н. По третьему закону Ньютона тело давит на пол с силой ${ans} Н.`],chk:()=>{ for(let N=0;N<=1000;N++) if(N+F===m*10) return N; }};
+});
+def("phys",3,"pc_planet","Ускорение свободного падения на планете","12",(r)=>{
+  const gp=r.pick([2,4,5,8,12,15,25]), m=r.int(2,12), M=r.int(3,20); const F=m*gp; const ans=M*gp;
+  return {prompt:`На некоторой планете на тело массой ${m} кг действует сила тяжести ${F} Н. Какая сила тяжести будет действовать на тело массой ${M} кг на этой планете (в ньютонах)?`,ans,
+    hints:["Сила тяжести пропорциональна массе: F = g·m. Найдите g на этой планете.","g = F : m. Затем используйте новую массу."],
+    sol:[`g = F : m = ${F} : ${m} = ${gp} Н/кг.`,`Для массы ${M} кг: F = ${gp}·${M} = ${ans} Н.`],chk:()=>{ return F/m*M; }};
+});
+def("phys",2,"pc_mass_from_weight","Масса по силе тяжести","12",(r)=>{
+  const F=r.int(5,60)*10+r.pick([0,5]); const ans=F*100; // граммы: F/10 кг *1000
+  return {prompt:`Сила тяжести, действующая на тело, равна ${F} Н. Найдите массу тела в граммах (принять g = 10 Н/кг).`,ans,
+    hints:["Выразите массу из формулы F = m·g.","Результат получится в килограммах, а ответ нужен в граммах."],
+    sol:[`m = F : g = ${F} : 10 = ${F/10} кг.`,`${dec(F/10)} кг = ${F*100} г.`],chk:()=>{ return Math.round((F/10)*1000); }};
+});
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ===== FM v25: позиции класса, тематические самостоятельные задачи, репетитор (уровень A, без модели) ===== */
+(function(G){
+"use strict";
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const MN="−";
+function lget(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }
+function lset(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+
+/* ---------- 1. позиции класса (одноразово, не перезаписывают более свежие правки родителей) ---------- */
+const EPOCH=Date.UTC(2026,11,5,13,30);
+const CLASS_POS={alg7:"3.1.1",geo7:"2.2",phys7:"12"};
+function migratePos(){
+  try{
+    const o=lget("fm_pos",{}); let ch=false;
+    Object.keys(CLASS_POS).forEach(k=>{ const p=o[k]; if(!p||!(p.at>=EPOCH)){ o[k]={id:CLASS_POS[k],at:Date.now()}; ch=true; } });
+    if(ch){ lset("fm_pos",o); try{ stampFamily(); }catch(e){} try{ if(cloudUrl()) cloudPush().catch(()=>{}); }catch(e){} }
+  }catch(e){}
+}
+migratePos();
+
+/* ---------- 2. тематические самостоятельные задачи ---------- */
+const IND=G.FM_IND;
+function unitIdNow(){ try{ return String(S._setKey||"").split("|")[4]||""; }catch(e){ return ""; } }
+function tagOk(g,u){ if(!g.tag||!u) return false; if(u===g.tag) return true; if(u.indexOf(g.tag)!==0) return false; return g.tag.slice(-1)==="."||u.charAt(g.tag.length)==="."; }
+function pickThematic(subj,R,step,avoid,u){
+  for(let st=step;st>=1;st--){
+    let pool=IND.GENS.filter(g=>g.subj===subj&&g.step===st&&tagOk(g,u));
+    if(!pool.length) continue;
+    const p2=pool.filter(g=>!(avoid||[]).includes(g.topic)); const g=R.pick(p2.length?p2:pool);
+    for(let i=0;i<8;i++){ const it=IND.build?IND.build(g,R,step):null; if(it) return it; }
+  }
+  return null;
+}
+if(IND){
+  // публичный build для тематических задач
+  IND.build=IND.build||function(g,r,step){
+    let x=null; for(let i=0;i<30&&!x;i++){ x=g.make(r); } if(!x) return null;
+    const ans=x.ans; const a=Number.isInteger(ans)?String(ans):String(ans).replace(".",",");
+    return {type:"input",topic:g.topic,prompt:x.prompt,answer:a,check:{kind:"num",ref:String(ans)},hints:x.hints,solution:x.sol.concat(["Ответ: "+a+"."]),lv:2,slot:"cur",indep:true,step:step,gid:g.id,unit:"ind_"+g.subj};
+  };
+  IND.inject=function(set,who,subj,dateIso){
+    if(who!=="chingiz"||!["math","geo","phys"].includes(subj)) return set;
+    const R=G.FM&&G.FM.RNG?G.FM.RNG(who+"|ind|"+subj+"|"+dateIso):null; if(!R) return set;
+    const step=this.step(subj); const u=unitIdNow();
+    let log=[]; try{ log=(JSON.parse(localStorage.getItem("fm_log")||"{}")[who]||[]); }catch(e){}
+    const recent=log.filter(x=>x.ind===1&&x.subject===subj).slice(-12).map(x=>x.topic);
+    const idx=[]; set.forEach((it,i)=>{ if(!it.isRule&&!it.isRetry&&it.slot!=="new"&&!it.indep) idx.push(i); });
+    const curIdx=idx.filter(i=>set[i].slot==="cur"||set[i].slot==="mix"); const from=(curIdx.length>=2?curIdx:idx);
+    if(from.length<2) return set;
+    const drop=from.slice(-2).sort((a,b)=>b-a); drop.forEach(i=>set.splice(i,1));
+    const items=[]; const used=recent.slice();
+    for(let k=0;k<2;k++){
+      const st=(k===1&&step>1&&R.chance(0.35))?step-1:step;
+      let it=pickThematic(subj,R,st,used,u); if(!it) it=this.pick(subj,R,st,used);
+      if(it){ items.push(it); used.push(it.topic); }
+    }
+    const rules=set.filter(x=>x.isRule||x.isRetry).length; const lo=Math.min(set.length,rules+3); const hi=set.length;
+    items.forEach(it=>{ const pos=Math.min(set.length,R.int(lo,Math.max(lo,hi))); set.splice(pos,0,it); });
+    return set;
+  };
+}
+
+/* ---------- 3. запоминаем последний введённый ответ ---------- */
+try{
+  const _ca=FM.checkAnswer;
+  FM.checkAnswer=function(it,given){ try{ S._lastGiven=given; S._lastFor=S.i+"|"+S._progKey; }catch(e){} return _ca.apply(this,arguments); };
+}catch(e){}
+
+/* ---------- 4. журнал обращений ---------- */
+function helpLog(rec){
+  try{ const a=lget("fm_help",[]); rec.t=Date.now(); rec.who=whoKey(); const n=new Date(); rec.date=isoDate(n.getFullYear(),n.getMonth()+1,n.getDate()); a.push(rec); lset("fm_help",a.slice(-150)); try{ stampFamily(); }catch(e){} }catch(e){}
+}
+const _fp=window.familyPack;
+window.familyPack=function(){ const p=_fp(); try{ const cut=Date.now()-30*86400000; p.help=lget("fm_help",[]).filter(r=>r.t>=cut).slice(-80); }catch(e){} return p; };
+const _mf=window.mergeFamily;
+window.mergeFamily=function(pack){
+  const r=_mf(pack);
+  try{ if(pack&&Array.isArray(pack.help)){ const mine=lget("fm_help",[]); const seen=new Set(mine.map(x=>x.t+"|"+x.who)); let ch=false; pack.help.forEach(x=>{ if(x&&x.t&&!seen.has(x.t+"|"+x.who)){ mine.push(x); ch=true; } }); if(ch){ mine.sort((a,b)=>a.t-b.t); lset("fm_help",mine.slice(-150)); } } }catch(e){}
+  return r;
+};
+
+/* ---------- 5. озвучка и аватар ---------- */
+function voiceOn(){ try{ return localStorage.getItem("fm_tutor_voice")!=="0"; }catch(e){ return true; } }
+function speakText(s){
+  return String(s).replace(/−/g," минус ").replace(/·|×/g," умножить на ").replace(/÷/g," разделить на ").replace(/°/g," градусов").replace(/²/g," в квадрате").replace(/³/g," в кубе")
+    .replace(/≤/g," меньше или равно ").replace(/≥/g," больше или равно ").replace(/≠/g," не равно ").replace(/⇒/g," откуда ").replace(/=/g," равно ").replace(/½/g," одна вторая ")
+    .replace(/Н\/кг/g," ньютонов на килограмм").replace(/Н\/м/g," ньютонов на метр").replace(/\bг\/см³/g," граммов на кубический сантиметр").replace(/\bсм\b/g," сантиметров").replace(/\s+/g," ");
+}
+let voice=null;
+function pickVoice(){ try{ const vs=speechSynthesis.getVoices(); voice=vs.find(v=>/^ru/i.test(v.lang))||null; }catch(e){} }
+try{ if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; } }catch(e){}
+function avatarSvg(){
+  return '<svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#FDE68A" stroke="#B45309" stroke-width="2"/>'+
+    '<path d="M10 24 Q32 -2 54 24 L54 20 Q32 -8 10 20Z" fill="#374151"/><circle cx="22" cy="28" r="3.2" fill="#1F2937"/><circle cx="42" cy="28" r="3.2" fill="#1F2937"/>'+
+    '<rect x="14" y="24" width="14" height="10" rx="4" fill="none" stroke="#1F2937" stroke-width="1.6"/><rect x="36" y="24" width="14" height="10" rx="4" fill="none" stroke="#1F2937" stroke-width="1.6"/><path d="M28 29 H36" stroke="#1F2937" stroke-width="1.6"/>'+
+    '<ellipse class="fm25-mouth" cx="32" cy="46" rx="7" ry="2" fill="#7F1D1D"/></svg>';
+}
+(function css(){
+  const st=document.createElement("style"); st.textContent=
+  ".fm25-ov{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center}"+
+  ".fm25-sheet{background:#fff;color:#111827;width:100%;max-width:640px;max-height:88vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -6px 30px rgba(0,0,0,.3)}"+
+  ".fm25-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #E5E7EB;background:#FFFBEB}"+
+  ".fm25-head b{font-size:16px}.fm25-head .sp{flex:1}"+
+  ".fm25-ico{border:0;background:#F3F4F6;border-radius:10px;padding:8px 10px;font-size:16px;cursor:pointer}"+
+  ".fm25-chat{padding:12px 14px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:8px;min-height:120px}"+
+  ".fm25-b{background:#F3F4F6;border-radius:14px 14px 14px 4px;padding:10px 12px;line-height:1.5;font-size:16px;white-space:pre-wrap;max-width:94%}"+
+  ".fm25-me{align-self:flex-end;background:#DBEAFE;border-radius:14px 14px 4px 14px;padding:8px 12px;font-size:15px}"+
+  ".fm25-opts{padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px;border-top:1px solid #E5E7EB;background:#fff}"+
+  ".fm25-opt{border:2px solid #0F766E;color:#0F766E;background:#fff;border-radius:12px;padding:11px 12px;font-size:16px;font-weight:700;text-align:left;cursor:pointer}"+
+  ".fm25-opt.pri{background:#0F766E;color:#fff}.fm25-opt.warn{border-color:#B45309;color:#B45309}"+
+  ".fm25-speak .fm25-mouth{animation:fm25m .22s infinite alternate}@keyframes fm25m{from{ry:2}to{ry:7}}"+
+  ".fm25-btn{margin-top:8px;width:100%}"+
+  ".fm25-par{background:#FFFBEB;border:1px solid #FDE68A}";
+  document.head.appendChild(st);
+})();
+
+/* ---------- 6. диагностика ответа ---------- */
+function num(s){ const x=parseFloat(String(s).replace(/\s/g,"").replace(/−|–/g,"-").replace(",",".")); return x; }
+function diagnose(item,given){
+  const ans=num(item.check&&item.check.ref!=null?item.check.ref:item.answer); const g=num(given);
+  if(!String(given||"").trim()) return "Ты ещё не вводил ответ. Сначала запиши то, что получилось, — тогда мне будет что разбирать.";
+  if(!isFinite(g)) return "Твой ответ «"+given+"» — не число. Здесь нужно одно число, без слов и единиц измерения. Если решал по шагам — введи итоговое число.";
+  if(!isFinite(ans)) return "Сверим решение по шагам: что ты нашёл первым и что вторым?";
+  const near=(a,b)=>Math.abs(a-b)<1e-9*Math.max(1,Math.abs(b));
+  const nums=(item.prompt.match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>parseFloat(x.replace(",",".")));
+  if(near(g,-ans)) return "Модуль числа у тебя такой же, как нужен, но знак другой. Проверь знаки при переносе и вычитании.";
+  if(near(Math.abs(g-ans),1)) return "Твой ответ отличается от верного ровно на 1. Это типичная ошибка на последнем шаге: «считал от нуля», потерял или лишний раз взял концы промежутка, неверно прибавил или вычел единицу. Перепроверь последнее действие.";
+  if(near(g*2,ans)||near(g,ans*2)) return "Твой ответ отличается от верного ровно в 2 раза. Проверь, не пропущено ли «разделить пополам» (середина, половина произведения, одна из двух равных сторон) или лишнее удвоение.";
+  for(const p of [10,100,1000]){ if(near(g*p,ans)||near(g,ans*p)) return "Ответ отличается от верного в "+p+" раз. Почти наверняка ошибка в единицах: граммы и килограммы, сантиметры и метры. Приведи всё в нужные единицы в самом начале."; }
+  if(Number.isInteger(ans)&&!Number.isInteger(g)) return "У тебя получилось нецелое число, а здесь ответ целый. Значит, ошибка раньше: либо арифметика, либо неверно прочитано условие. Пересчитай с начала и запиши каждый шаг.";
+  if(nums.some(x=>near(x,g))) return "Твой ответ совпадает с числом из условия. Скорее всего, ты остановился на промежуточном шаге или взял готовое число вместо искомого. Перечитай, что именно спрашивается.";
+  return "Ответ не совпал, и по числу я не вижу типовой ошибки. Давай по шагам: скажи себе, что ты находил первым и по какой формуле. Начни с подсказки — она не показывает ответ.";
+}
+function question(item){
+  const t=String(item.prompt||""); const parts=t.split(/(?<=[.?!])\s+/); const q=parts.filter(x=>/[?]|Найд|Сколько|Определ|Чему|Какова|Какой|Вычисл|Сколько/.test(x)).pop();
+  return q||parts[parts.length-1]||t;
+}
+function given(item){ const nums=(String(item.prompt).match(/\d+(?:[.,]\d+)?/g)||[]); return Array.from(new Set(nums)); }
+
+/* ---------- 7. окно репетитора ---------- */
+let ov=null, spkTimer=null;
+function stopSpeak(){ try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} if(ov) ov.querySelector(".fm25-sheet").classList.remove("fm25-speak"); clearTimeout(spkTimer); }
+function say(chat,text,sheet){
+  const b=document.createElement("div"); b.className="fm25-b"; b.textContent=text; chat.appendChild(b); chat.scrollTop=chat.scrollHeight;
+  const on=voiceOn(); const mute=(function(){ try{ return localStorage.getItem("fm_mute")==="1"; }catch(e){ return false; } })();
+  if(on&&!mute&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
+    try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(speakText(text)); u.lang="ru-RU"; if(voice) u.voice=voice; u.rate=0.95;
+      u.onstart=()=>sheet.classList.add("fm25-speak"); u.onend=u.onerror=()=>sheet.classList.remove("fm25-speak"); speechSynthesis.speak(u); }catch(e){}
+  } else { sheet.classList.add("fm25-speak"); clearTimeout(spkTimer); spkTimer=setTimeout(()=>sheet.classList.remove("fm25-speak"),Math.min(4000,text.length*45)); }
+}
+function openTutor(item,mode,root){
+  closeTutor();
+  ov=document.createElement("div"); ov.className="fm25-ov";
+  const sheet=document.createElement("div"); sheet.className="fm25-sheet"; ov.appendChild(sheet);
+  sheet.innerHTML='<div class="fm25-head">'+avatarSvg()+'<div><b>Репетитор</b><div style="font-size:12px;color:#6B7280">Не называю ответ. Помогаю найти его самому.</div></div><span class="sp"></span><button class="fm25-ico" data-a="v" title="Голос"></button><button class="fm25-ico" data-a="x" title="Закрыть">✕</button></div><div class="fm25-chat"></div><div class="fm25-opts"></div>';
+  const chat=sheet.querySelector(".fm25-chat"), opts=sheet.querySelector(".fm25-opts"), vb=sheet.querySelector('[data-a="v"]');
+  const setV=()=>{ vb.textContent=voiceOn()?"🔊":"🔇"; }; setV();
+  vb.onclick=()=>{ try{ localStorage.setItem("fm_tutor_voice",voiceOn()?"0":"1"); }catch(e){} if(!voiceOn()) stopSpeak(); setV(); };
+  sheet.querySelector('[data-a="x"]').onclick=closeTutor; ov.onclick=e=>{ if(e.target===ov) closeTutor(); };
+  document.body.appendChild(ov);
+  const J=(kind,extra)=>helpLog(Object.assign({kind:kind,subj:subjKey(),topic:item.topic,prompt:String(item.prompt||"").slice(0,160)},extra||{}));
+  const me=txt=>{ const d=document.createElement("div"); d.className="fm25-me"; d.textContent=txt; chat.appendChild(d); chat.scrollTop=chat.scrollHeight; };
+  const setOpts=list=>{ opts.innerHTML=""; list.forEach(o=>{ const b=document.createElement("button"); b.className="fm25-opt"+(o.cls?" "+o.cls:""); b.textContent=o.t; b.onclick=()=>{ me(o.t); o.f(); }; opts.appendChild(b); }); };
+  const say2=t=>say(chat,t,sheet);
+
+  /* --- режим: разбор готового решения --- */
+  function explain(){
+    const steps=(item.solution||[]).filter(x=>x&&!/^Ответ/i.test(x)); let n=0, retry=0;
+    if(!steps.length){ say2("Для этой задачи у меня нет пошагового разбора. Спроси папу или маму — я отметил это в журнале."); J("nosol"); setOpts([{t:"Закрыть",f:closeTutor}]); return; }
+    say2("Разберём решение по шагам. После каждого шага говори, понятно или нет. Если не понятно — разберу подробнее.");
+    function show(){
+      retry=0; const last=n>=steps.length-1;
+      say2("Шаг "+(n+1)+" из "+steps.length+":\n"+steps[n]);
+      setOpts([{t:last?"Понятно — всё ясно":"Понятно, дальше",cls:"pri",f:()=>{ if(last){ say2("Хорошо. Теперь реши похожую задачу сам — и проверь, сможешь ли повторить эти шаги без разбора."); setOpts([{t:"Закрыть",cls:"pri",f:closeTutor}]); } else { n++; show(); } }},
+               {t:"Не понял этот шаг",cls:"warn",f:()=>{ J("step",{step:n+1,text:String(steps[n]).slice(0,200)}); retry++; slow(); }}]);
+    }
+    function slow(){
+      const st=steps[n]; const parts=st.split(/(?<=[.;])\s+|\s+⇒\s+/).filter(Boolean);
+      if(retry===1){
+        if(parts.length>1){ say2("Разберём этот шаг по частям:\n"+parts.map((p,i)=>(i+1)+") "+p).join("\n")+"\nЧитай по очереди: каждая часть опирается на предыдущую."); }
+        else { const h=(item.hints||[])[Math.min(n,(item.hints||[]).length-1)]; say2("Шаг нельзя разбить проще, поэтому смотри на идею."+(h?"\nНаводящая мысль: "+h:"")+"\nПерепиши шаг своей рукой, подставляя числа из условия: "+given(item).slice(0,5).join(", ")+"."); }
+        setOpts([{t:"Теперь понятно",cls:"pri",f:()=>{ const last=n>=steps.length-1; if(last){ say2("Хорошо. Реши похожую задачу сам."); setOpts([{t:"Закрыть",cls:"pri",f:closeTutor}]); } else { n++; show(); } }},{t:"Всё ещё не понял",cls:"warn",f:()=>{ retry++; slow(); }}]);
+      } else {
+        say2("Этот шаг я отметил в журнале для папы и мамы: вы разберёте его вместе. Я не отвечаю на произвольные вопросы — только разбираю шаги этой задачи. Идём дальше?");
+        setOpts([{t:"Идём дальше",cls:"pri",f:()=>{ const last=n>=steps.length-1; if(last){ setOpts([{t:"Закрыть",cls:"pri",f:closeTutor}]); } else { n++; show(); } }},{t:"Закрыть",f:closeTutor}]);
+      }
+    }
+    show();
+  }
+
+  /* --- режим: помощь в процессе решения --- */
+  function menu(){
+    const gv=(S._lastFor===S.i+"|"+S._progKey)?S._lastGiven:"";
+    const list=[
+      {t:"Не понимаю условие",f:()=>{ J("cond"); const nums=given(item); say2("Условие по частям.\nЧто известно: числа из условия — "+nums.slice(0,6).join(", ")+".\nЧто нужно найти: "+question(item)+"\nВыпиши на бумаге, что дано и что найти. Потом подумай, как эти числа связаны."); menu2(); }},
+      {t:"Не знаю, с чего начать",f:()=>{ J("start"); hint(0); }}
+    ];
+    if(gv) list.push({t:"Посчитал, но не сходится",f:()=>{ J("calc",{given:String(gv).slice(0,20)}); say2(diagnose(item,gv)); menu2(); }});
+    list.push({t:"Показать разбор (будет засчитано как ошибка)",cls:"warn",f:()=>{ say2("Точно показать разбор? Задача будет засчитана как нерешённая. Сначала можно ещё раз попробовать с подсказкой."); setOpts([{t:"Да, показать разбор",cls:"warn",f:()=>{ J("skip"); closeTutor(); const b=Array.from(document.querySelectorAll("button")).find(x=>/^Не знаю/.test(x.textContent)); if(b) b.click(); }},{t:"Нет, ещё попробую",cls:"pri",f:menu2}]); }});
+    setOpts(list);
+  }
+  function menu2(){ setOpts([{t:"Ещё помощь",cls:"pri",f:()=>{ menu(); }},{t:"Понятно, пробую сам",f:closeTutor}]); }
+  function hint(i){
+    const hs=item.hints||[]; if(!hs.length){ say2("Для этой задачи подсказок нет. Перечитай условие и выпиши, что дано."); menu2(); return; }
+    try{ S.hint=true; }catch(e){}
+    say2("Подсказка "+(i+1)+" из "+hs.length+":\n"+hs[i]+(i===0?"\n(За задачу с подсказкой начисляется меньше баллов.)":""));
+    const o=[]; if(i+1<hs.length) o.push({t:"Ещё подсказка",cls:"pri",f:()=>hint(i+1)}); o.push({t:"Понятно, пробую сам",cls:i+1<hs.length?"":"pri",f:closeTutor}); o.push({t:"Другая помощь",f:menu}); setOpts(o);
+  }
+  if(mode==="explain"){ J("open_explain"); say2("Давай разберём решение."); explain(); }
+  else { J("open"); say2("Чем помочь? Ответ я не скажу, но помогу найти решение."); menu(); }
+}
+function closeTutor(){ stopSpeak(); if(ov&&ov.parentNode) ov.parentNode.removeChild(ov); ov=null; }
+
+/* ---------- 8. кнопки на экранах задач ---------- */
+const _taskT=window.task;
+window.task=function(root){
+  _taskT(root);
+  try{
+    const all=tasks(); const item=all[S.i]; if(!item) return;
+    const hasSol=(item.solution||[]).length>0;
+    if(S.checked&&hasSol){
+      const b=$("button",{className:"btn ghost fm25-btn",textContent:"🧑‍🏫 Репетитор: объясни разбор"}); b.onclick=()=>openTutor(item,"explain",root); root.append(b);
+    } else if(item.indep&&!S.checked&&S._att>=1){
+      const b=$("button",{className:"btn ghost fm25-btn",textContent:"🧑‍🏫 Помощь репетитора"}); b.onclick=()=>openTutor(item,"help",root); root.append(b);
+    }
+  }catch(e){ try{ console.error("fm25 task",e); }catch(_){} }
+};
+
+/* ---------- 9. панель родителей: вопросы к репетитору ---------- */
+const _par=window.parents;
+window.parents=function(root){
+  _par(root);
+  try{
+    if(!S.parentOk) return;
+    const cut=Date.now()-7*86400000; const a=lget("fm_help",[]).filter(r=>r.t>=cut);
+    const c=$("div",{className:"card fm25-par"});
+    const hard=a.filter(r=>r.kind==="step"||r.kind==="calc"||r.kind==="cond"||r.kind==="start"||r.kind==="skip");
+    let h="<b>🧑‍🏫 Вопросы к репетитору (7 дней)</b>";
+    if(!a.length){ h+='<div class="muted" style="margin-top:6px">Обращений не было.</div>'; }
+    else {
+      const names={cond:"не понял условие",start:"не знал, с чего начать",calc:"посчитал, но не сошлось",skip:"попросил показать разбор",step:"не понял шаг разбора"};
+      const wn={chingiz:"Чингиз",tamina:"Тамина"};
+      const lines=hard.slice(-10).reverse().map(r=>{ let s=esc((wn[r.who]||r.who)+" · "+(r.date||"")+" · "+(function(){ try{ return t(r.subj); }catch(e){ return r.subj; } })()+" · "+(r.topic||"")+": "+(names[r.kind]||r.kind)); if(r.kind==="step") s+=" ("+(r.step||"?")+"): «"+esc(r.text||"")+"»"; return "<li style='margin:4px 0'>"+s+"</li>"; });
+      h+='<div class="muted" style="margin-top:6px">Всего обращений: '+a.length+', из них трудности: '+hard.length+'. Шаги, которые он не понял, разберите вместе.</div>'+(lines.length?"<ul style='padding-left:18px;margin:8px 0 0'>"+lines.join("")+"</ul>":"");
+    }
+    c.innerHTML=h; const anchor=root.querySelector(".fm22-panel"); if(anchor) anchor.after(c); else root.append(c);
+  }catch(e){ try{ console.error("fm25 parents",e); }catch(_){} }
+};
+G.FM_TUTOR={open:openTutor,diagnose,migratePos};
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
 render();
 </script>
 
