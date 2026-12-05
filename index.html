@@ -10547,7 +10547,7 @@ Object.assign(I18N.KK,{whist:"Дүниежүзі тарихы",world:"Дүние
 Object.assign(I18N.EN,{whist:"World history",world:"World studies",nat:"Science"});
 ["whist","world","nat","logic"].forEach(k=>{ if(S.levels["chingiz_"+k]===undefined) S.levels["chingiz_"+k]=2; if(S.levels["tamina_"+k]===undefined) S.levels["tamina_"+k]=2; });
 /* ---- courses ---- */
-const COURSE_MAP={chingiz:{math:"alg7",geo:"geo7",phys:"phys7",chem:"chem7",bio:"bio7",hist:"histkz7",whist:"whist7"},tamina:{math:"math3",eng:"eng3",world:"world3",nat:"nat3"}};
+const COURSE_MAP={chingiz:{math:"alg7",geo:"geo7",phys:"phys7",chem:"chem7",eng:"eng7",bio:"bio7",hist:"histkz7",whist:"whist7"},tamina:{math:"math3",eng:"eng3",world:"world3",nat:"nat3"}};
 const POS_DEFAULT={alg7:"2.1.1",geo7:"1.4",math3:"t11",phys7:"10",chem7:"2",bio7:"3",histkz7:"2",whist7:"2",eng7:"1",eng3:"2",world3:"2",nat3:"2"};
 function courseFor(who,subj){ const k=(COURSE_MAP[who]||{})[subj]; return k?FM.COURSES[k]:null; }
 window.courseFor=courseFor; window.posOf=posOf;
@@ -13885,13 +13885,15 @@ function lset(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} 
 
 /* ---------- 1. позиции класса (одноразово, не перезаписывают более свежие правки родителей) ---------- */
 const EPOCH=Date.UTC(2026,11,5,13,30);
-const CLASS_POS={alg7:"3.1.1",geo7:"2.2",phys7:"12"};
+const EPOCH2=Date.UTC(2026,11,5,13,50);
+const CLASS_POS={alg7:"3.1.1",geo7:"2.2",phys7:"12",chem7:"4",bio7:"6",eng7:"4"};
+const EP={chem7:EPOCH2,bio7:EPOCH2,eng7:EPOCH2};
 const DEF={alg7:"3.1.1",geo7:"2.2",phys7:"12",math3:"t11",chem7:"2",bio7:"3",histkz7:"2",whist7:"2",eng7:"1",eng3:"2",world3:"2",nat3:"2"};
 function migratePos(){
   try{
     const o=lget("fm_pos",{}); let ch=false;
     Object.keys(DEF).forEach(k=>{ const p=o[k];
-      if(!p||!(p.at>=EPOCH)){ const id=CLASS_POS[k]||(p&&p.id)||DEF[k]; o[k]={id:id,at:EPOCH}; ch=true; } });
+      const ep=EP[k]||EPOCH; if(!p||!(p.at>=ep)){ const id=CLASS_POS[k]||(p&&p.id)||DEF[k]; o[k]={id:id,at:ep}; ch=true; } });
     if(ch){ lset("fm_pos",o); try{ stampFamily(); }catch(e){} try{ if(cloudUrl()) cloudPush().catch(()=>{}); }catch(e){} }
   }catch(e){}
 }
