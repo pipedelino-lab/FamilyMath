@@ -10540,11 +10540,12 @@ const MONTHS_GEN=["января","февраля","марта","апреля","�
 window.fmtHuman=function(y,m,d){ return d+" "+(S.lang==="RU"?MONTHS_GEN[m-1]:monthName(m))+" "+y; };
 
 /* ---- subjects ---- */
-SUBJ_META.hist={who:[]}; SUBJ_META.whist={who:[]}; SUBJ_META.world={who:["tamina"]}; SUBJ_META.nat={who:["tamina"]};
+SUBJ_META.hist={who:[]}; SUBJ_META.whist={who:[]}; SUBJ_META.logic={who:["chingiz"]}; ["chem","bio","eng"].forEach(k=>{ const v=SUBJ_META[k]; delete SUBJ_META[k]; SUBJ_META[k]=v; }); SUBJ_META.world={who:["tamina"]}; SUBJ_META.nat={who:["tamina"]};
+Object.assign(I18N.RU,{logic:"Логика"}); Object.assign(I18N.KK,{logic:"Логика"}); Object.assign(I18N.EN,{logic:"Logic"});
 Object.assign(I18N.RU,{whist:"Всемирная история",world:"Познание мира",nat:"Естествознание"});
 Object.assign(I18N.KK,{whist:"Дүниежүзі тарихы",world:"Дүниетану",nat:"Жаратылыстану"});
 Object.assign(I18N.EN,{whist:"World history",world:"World studies",nat:"Science"});
-["whist","world","nat"].forEach(k=>{ if(S.levels["chingiz_"+k]===undefined) S.levels["chingiz_"+k]=2; if(S.levels["tamina_"+k]===undefined) S.levels["tamina_"+k]=2; });
+["whist","world","nat","logic"].forEach(k=>{ if(S.levels["chingiz_"+k]===undefined) S.levels["chingiz_"+k]=2; if(S.levels["tamina_"+k]===undefined) S.levels["tamina_"+k]=2; });
 /* ---- courses ---- */
 const COURSE_MAP={chingiz:{math:"alg7",geo:"geo7",phys:"phys7",chem:"chem7",bio:"bio7",hist:"histkz7",whist:"whist7"},tamina:{math:"math3",eng:"eng3",world:"world3",nat:"nat3"}};
 const POS_DEFAULT={alg7:"2.1.1",geo7:"1.4",math3:"t11",phys7:"10",chem7:"2",bio7:"3",histkz7:"2",whist7:"2",eng7:"1",eng3:"2",world3:"2",nat3:"2"};
@@ -10975,7 +10976,7 @@ window.ping=function(ok){ _ping(ok); if(S.profile!=="chingiz") return; const ts=
   const A=ok?["Гол! ⚽","В девятку! 🎯","Красивый удар! ⚽","Чистый гол! 🔥"]:["Мимо ворот","Штанга! Ещё раз"]; el.textContent=A[Math.floor(Math.random()*A.length)]; };
 const SUBJ_UI={math:["➗","#5B3DF5","#3B22C4"],geo:["📐","#0A9BE0","#0670A6"],phys:["⚡","#F59E0B","#B87100"],chem:["🧪","#10B981","#08865D"],
   bio:["🌿","#22A447","#15742F"],hist:["🏔️","#E2364E","#A61B31"],whist:["🌍","#8B5CF6","#6532D8"],eng:["🇬🇧","#EF4444","#B42323"],
-  world:["🌏","#14B8A6","#0D857A"],nat:["🔬","#65A30D","#477309"],olymp:["🏆","#F5B400","#C08900"]};
+  world:["🌏","#14B8A6","#0D857A"],nat:["🔬","#65A30D","#477309"],olymp:["🏆","#F5B400","#C08900"],logic:["🧩","#7C3AED","#5B21B6"]};
 const TAM_MATH=["➗","#FF3D7F","#C81E5B"];
 function sui(id){ return (id==="math"&&whoKey()==="tamina")?TAM_MATH:(SUBJ_UI[id]||["📘","#5B3DF5","#3B22C4"]); }
 const $e=(tag,cls,html)=>{ const x=document.createElement(tag); if(cls) x.className=cls; if(html!=null) x.innerHTML=html; return x; };
@@ -11107,7 +11108,7 @@ window.home=function(root){
   hx.append(pills); hero.append(hx); root.append(hero);
   // subjects rail
   const rail=$e("div","fm-rail");
-  const ORD=['math','geo','phys','chem','bio','hist','whist','world','nat','eng'];
+  const ORD=['math','geo','phys','logic','chem','bio','hist','whist','world','nat','eng'];
   subjectsFor(who).slice().sort((a,b)=>ORD.indexOf(a)-ORD.indexOf(b)).forEach(id=>{ const u=sui(id); const on=subjKey()===id; const TL={nat:"Естество\u00ADзнание",hist:"История Казах\u00ADстана",whist:"Всемирная история",world:"Познание мира"}; const b=$e("button","fm-sub"+(on?" on":""),"<i>"+u[0]+"</i>"+esc(TL[id]||t(id)));
     b.style.setProperty("--sc",u[1]); b.style.setProperty("--scd",u[2]);
     b.onclick=()=>{ S.subject=id; localStorage.setItem("fm_subject",id); S._progKey=null; S._setKey=null; S.view="home"; resetTaskFlags(); render(); };
@@ -12189,8 +12190,8 @@ G.FM_IND=FM_IND;
 (function(G){
 "use strict";
 const WHO=["chingiz","tamina"];
-const ORD=["math","geo","phys","chem","bio","hist","whist","world","nat","eng"];
-const FALLBACK_TOT=(who,subj)=>(subj==="math"||subj==="geo"||subj==="phys")?12:8;
+const ORD=["math","geo","phys","logic","chem","bio","hist","whist","world","nat","eng"];
+const FALLBACK_TOT=(who,subj)=>subj==="logic"?4:(subj==="math"||subj==="geo"||subj==="phys")?12:8;
 const $e=(tag,cls,html)=>{ const x=document.createElement(tag); if(cls) x.className=cls; if(html!=null) x.innerHTML=html; return x; };
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function jget(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
@@ -12355,7 +12356,7 @@ function kidStatus(who){
   act.innerHTML=last?("Последняя активность: "+pad2(lastD.getDate())+"."+pad2(lastD.getMonth()+1)+" "+pad2(lastD.getHours())+":"+pad2(lastD.getMinutes())+" ("+ago(last)+")"+(daysAgo>=2?" <span class='fm22-warn'>⚠️ нет занятий "+daysAgo+" дн.</span>":"")):"<span class='fm22-warn'>⚠️ данных от этого ребёнка нет</span>";
   c.append(act);
   const row=$e("div","fm22-tiles");
-  statusOf(who).forEach(x=>{ const ui=[({math:"➗",geo:"📐",phys:"⚡",chem:"🧪",bio:"🌿",hist:"🏔️",whist:"🌍",world:"🌍",nat:"🌿",eng:"🇬🇧"})[x.s]||"📘"]; const tile=$e("div","fm22-tile "+x.state+(x.next?" next":""),
+  statusOf(who).forEach(x=>{ const ui=[({math:"➗",geo:"📐",phys:"⚡",logic:"🧩",chem:"🧪",bio:"🌿",hist:"🏔️",whist:"🌍",world:"🌍",nat:"🌿",eng:"🇬🇧"})[x.s]||"📘"]; const tile=$e("div","fm22-tile "+x.state+(x.next?" next":""),
       "<i>"+(x.s==="frac"?"🍕":(ui[0]||"📘"))+"</i><b>"+esc(x.s==="frac"?"Дроби":t(x.s))+"</b><span>"+(x.state==="done"?"✓ закрыт":(x.n?x.n+"/"+x.tot:"не начат"))+"</span>");
     row.append(tile); });
   c.append(row);
@@ -12365,7 +12366,7 @@ function kidStatus(who){
     subs.forEach(s=>{ const o=g[s]; const sus=o.dn>=12&&o.fastPct>=40; box.append($e("div","fm22-gr"+(sus?" sus":""),"<span>"+esc(t(s))+"</span><span>"+o.acc+"% · "+o.fastPct+"% · "+(o.med!=null?Math.round(o.med)+" с":"—")+(sus?" ⚠️ похоже на угадывание":"")+"</span>")); });
     c.append(box); }
   // independent tasks ladder
-  if(who==="chingiz"){ const st=jget("fm_ind",{}); const parts=["math","geo","phys"].map(s=>{ const o=st[s]; const recs=(loadLog()[who]||[]).filter(r=>r.ind===1&&(r.subject||"math")===s); const ok=recs.filter(r=>r.ok).length; return t(s)+": ступень "+((o&&o.step)||1)+"/4"+(recs.length?" · решено "+ok+"/"+recs.length:""); });
+  if(who==="chingiz"){ const st=jget("fm_ind",{}); const parts=["math","geo","phys","logic"].map(s=>{ const o=st[s]; const recs=(loadLog()[who]||[]).filter(r=>r.ind===1&&(r.subject||"math")===s); const ok=recs.filter(r=>r.ok).length; return t(s)+": ступень "+((o&&o.step)||1)+"/4"+(recs.length?" · решено "+ok+"/"+recs.length:""); });
     { const d=$e("div","muted"); d.style.marginTop="8px"; d.textContent="Самостоятельные задачи: "+parts.join("; "); c.append(d); } }
   // topic map (parents only)
   const det=$e("details","fm22-map"); det.append($e("summary",null,"Карта тем (слабые места)"));
@@ -12497,6 +12498,1202 @@ window.task=function(root){
     hb.onclick=()=>{ S.hint=true; S.showHint=true; S.hintLevel=Math.min((S.hintLevel||0)+1,item.hints.length); render(); }; root.append(hb); }
   const sk=$("button",{className:"btn ghost",textContent:"Не знаю — показать разбор",style:"margin-top:8px"}); sk.onclick=()=>{ S.hint=true; S._att=2; recordInd(item,false); }; root.append(sk);
 };
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ===== FM_LOGIC: общие утилиты банка «Логика» ===== */
+(function(G){
+"use strict";
+const MN="−";
+const pl=(n,a,b,c)=>{ const m=n%10,h=n%100; return (m===1&&h!==11)?a:(m>=2&&m<=4&&!(h>=12&&h<=14))?b:c; };
+const C=(n,k)=>{ if(k<0||k>n) return 0; let r=1; for(let i=1;i<=k;i++) r=r*(n-k+i)/i; return Math.round(r); };
+const fact=n=>n<=1?1:n*fact(n-1);
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const lcm=(a,b)=>a/gcd(a,b)*b;
+function perms(a){ if(a.length<=1) return [a.slice()]; const o=[]; a.forEach((x,i)=>{ perms(a.slice(0,i).concat(a.slice(i+1))).forEach(p=>o.push([x].concat(p))); }); return o; }
+function bfs(start,next,isGoal,limit){ const seen=new Map(); seen.set(JSON.stringify(start),0); let fr=[start]; let d=0; while(fr.length&&d<(limit||60)){ const nf=[]; for(const s of fr){ if(isGoal(s)) return d; for(const t of next(s)){ const k=JSON.stringify(t); if(!seen.has(k)){ seen.set(k,d+1); nf.push(t); } } } fr=nf; d++; } for(const s of fr) if(isGoal(s)) return d; return -1; }
+function bfsPath(start,next,isGoal,limit){ const par=new Map(); const k0=JSON.stringify(start); par.set(k0,null); let fr=[start]; let d=0; while(fr.length&&d<=(limit||60)){ const nf=[]; for(const s of fr){ if(isGoal(s)){ const path=[s]; let k=JSON.stringify(s); while(par.get(k)){ const p=par.get(k); path.unshift(p); k=JSON.stringify(p); } return path; } for(const t of next(s)){ const k=JSON.stringify(t); if(!par.has(k)){ par.set(k,s); nf.push(t); } } } fr=nf; d++; } return null; }
+function L(step,id,topic,make){ G.FM_IND.GENS.push({subj:"logic",step,id,topic,make}); }
+G.__LG={MN,pl,C,fact,gcd,lcm,perms,bfs,bfsPath,L};
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ===== Логика, ступень 1 ===== */
+(function(G){
+"use strict";
+const {MN,pl,C,fact,gcd,lcm,perms,bfs,bfsPath,L}=G.__LG;
+const NAMES=["Асан","Берик","Данияр","Алия","Мадина","Руслан","Самат","Айгерим"];
+
+L(1,"l1_rank","Дедукция",(r)=>{
+  const nm=r.shuffle(NAMES).slice(0,4); const P=perms([1,2,3,4]); // P[i][j]=место человека j
+  const truth=r.pick(P); const clues=[]; const fs=[]; let cur=P.slice();
+  const mk=()=>{ const a=r.int(0,3); let b=r.int(0,3); while(b===a) b=r.int(0,3); const k=r.int(1,4); const t=r.int(0,2);
+    if(t===0) return {txt:`${nm[a]} финишировал раньше, чем ${nm[b]}`,f:p=>p[a]<p[b],ok:truth[a]<truth[b]};
+    if(t===1) return {txt:`${nm[a]} не занял ${k}-е место`,f:p=>p[a]!==k,ok:truth[a]!==k};
+    return {txt:`${nm[a]} финишировал сразу перед ${nm[b]} (на соседнем месте, раньше)`,f:p=>p[a]===p[b]-1,ok:truth[a]===truth[b]-1}; };
+  for(let g=0;g<400&&cur.length>1&&clues.length<6;g++){ const c=mk(); if(!c.ok) continue; const nx=cur.filter(c.f); if(nx.length<cur.length){ cur=nx; clues.push(c.txt); fs.push(c.f); } }
+  if(cur.length!==1||clues.length<3) return null; const sol=cur[0];
+  return {prompt:`Четверо — ${nm.join(", ")} — бежали наперегонки, ничьих не было. Известно:\n`+clues.map((c,i)=>`${i+1}) ${c};`).join("\n")+`\nЗапишите подряд (без пробелов) места участников в порядке ${nm.join(", ")} — получится четырёхзначное число.`,ans:+sol.join(""),
+    hints:["Выпишите всех участников и места 1–4 в таблицу. Что можно вычеркнуть сразу?","Начните с самого определённого условия и постепенно исключайте невозможные места."],
+    sol:["Строим таблицу «человек — место» и вычёркиваем невозможные клетки по каждому условию.","Остаётся единственная расстановка (проверено перебором всех 24 вариантов): "+nm.map((n,i)=>n+" — "+sol[i]+"-е").join(", ")+"."],
+    chk:()=>{ const ok=perms([1,2,3,4]).filter(p=>fs.every(f=>f(p))); return ok.length===1?+ok[0].join(""):NaN; }};
+});
+
+L(1,"l1_rec","Закономерности",(r)=>{
+  const k=r.pick([2,3]), c=r.int(1,5), a0=r.int(1,4), n=r.int(6,8); const seq=[a0]; for(let i=1;i<n;i++) seq.push(seq[i-1]*k+c);
+  return {prompt:`Числа записаны по правилу: ${seq.slice(0,4).join(", ")}, … Какое число стоит на ${n}-м месте?`,ans:seq[n-1],
+    hints:["Найдите, как получить второе число из первого, а потом проверьте то же правило на следующих парах.","Правило вида «умножить на k и прибавить c». Подберите k и c по первым двум числам."],
+    sol:[`Правило: следующее = предыдущее · ${k} + ${c}. Проверка: ${seq[0]}·${k}+${c} = ${seq[1]}, ${seq[1]}·${k}+${c} = ${seq[2]}.`,`Продолжаем: ${seq.join(", ")}.`],
+    chk:()=>{ let x=a0; for(let i=1;i<n;i++) x=x*k+c; return x; }};
+});
+
+L(1,"l1_liars","Рыцари и лжецы",(r)=>{
+  const n=r.int(5,12);
+  return {prompt:`На острове живут рыцари (всегда говорят правду) и лжецы (всегда лгут). ${n} островитян стоят в ряд. Первый сказал: «Среди нас ровно 1 лжец», второй: «Среди нас ровно 2 лжеца», и так далее: k-й сказал «Среди нас ровно k лжецов». Сколько среди них лжецов?`,ans:n-1,
+    hints:["Могут ли два разных человека сказать правду одновременно? Подумайте, сколько лжецов может быть на самом деле.","Количество лжецов — одно число. Сколько утверждений совпадут с ним?"],
+    sol:[`Количество лжецов на самом деле одно, поэтому правдой может быть не более одного утверждения.`,`Если все лгут, то лжецов ${n}, но тогда верно утверждение «ровно ${n}» — противоречие. Значит, ровно один говорит правду, лжецов ${n-1}.`],
+    chk:()=>{ let res=[]; for(let m=0;m<(1<<n);m++){ let ok=true; for(let k=1;k<=n&&ok;k++){ const knight=(m>>(k-1))&1; let liars=0; for(let j=0;j<n;j++) if(!((m>>j)&1)) liars++; const say=(liars===k); if(knight!==(say?1:0)) ok=false; } if(ok) res.push(n-[...Array(n).keys()].filter(j=>(m>>j)&1).length); } return res.length===1?res[0]:NaN; }};
+});
+
+L(1,"l1_digsum","Перебор",(r)=>{
+  const S=r.int(4,12), ans=(()=>{ let c=0; for(let n=10;n<=99;n++) if(Math.floor(n/10)+n%10===S) c++; return c; })();
+  return {prompt:`Сколько существует двузначных чисел, сумма цифр которых равна ${S}?`,ans,
+    hints:["Переберите цифру десятков по порядку: 1, 2, 3, … и для каждой найдите цифру единиц.","Цифра единиц — от 0 до 9, цифра десятков — от 1 до 9."],
+    sol:[`Для цифры десятков a цифра единиц b = ${S} ${MN} a, и нужно 0 ≤ b ≤ 9, a ≥ 1.`,`Подходят a от ${Math.max(1,S-9)} до ${Math.min(9,S)}: всего ${ans} чисел.`],
+    chk:()=>{ let c=0; for(let a=1;a<=9;a++) for(let b=0;b<=9;b++) if(a+b===S) c++; return c; }};
+});
+
+L(1,"l1_back","Движение с конца",(r)=>{
+  const f=r.pick([2,3]), x=r.int(2,6), end=r.int(4,14); // отдал 1/f -> съел x -> осталось end ; ищем начальное
+  const start=((end+x)*f)/(f-1); if(!Number.isInteger(start)) return null;
+  return {prompt:`У Айгерим было несколько конфет. Сначала она отдала ${f===2?"половину":"треть"} всех конфет подруге, потом съела ${x} ${pl(x,"конфету","конфеты","конфет")}, и у неё осталось ${end} ${pl(end,"конфета","конфеты","конфет")}. Сколько конфет было сначала?`,ans:start,
+    hints:["Идите с конца: что было перед тем, как она съела конфеты?","Сначала верните съеденные, потом восстановите часть, отданную подруге."],
+    sol:[`До того как съела ${x}: ${end} + ${x} = ${end+x}.`,`Это ${f===2?"половина":"две трети"} от начального количества, поэтому начальное: ${end+x} : ${f===2?"1/2":"2/3"} = ${start}.`],
+    chk:()=>{ for(let s=1;s<500;s++) if(s%f===0&&s-s/f-x===end) return s; }};
+});
+
+L(1,"l1_hand","Рукопожатия",(r)=>{
+  const n=r.int(6,14);
+  return {prompt:`На встрече ${n} человек. Каждый пожал руку каждому из остальных ровно один раз. Сколько всего было рукопожатий?`,ans:n*(n-1)/2,
+    hints:["Сколько рукопожатий сделал один человек? А если сложить по всем?","При таком подсчёте каждое рукопожатие учтено дважды."],
+    sol:[`Каждый пожал руки ${n-1} людям; всего ${n}·${n-1} = ${n*(n-1)} «участий».`,`Каждое рукопожатие посчитано дважды: ${n*(n-1)} : 2 = ${n*(n-1)/2}.`],
+    chk:()=>{ let c=0; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) c++; return c; }};
+});
+
+L(1,"l1_fence","Столбы и промежутки",(r)=>{
+  const k=r.int(5,12), d=r.pick([3,4,5,6]), side=r.pick(["аллее","заборе","дороге"]);
+  return {prompt:`Вдоль прямой дороги длиной ${k*d} м через каждые ${d} м стоят столбы, включая оба конца дороги. Сколько всего столбов?`,ans:k+1,
+    hints:["Сколько промежутков получится между столбами?","Нарисуйте дорогу с 2, 3, 4 столбами и сравните число столбов и промежутков."],
+    sol:[`Промежутков: ${k*d} : ${d} = ${k}.`,`Столбов на один больше, чем промежутков: ${k+1}.`],
+    chk:()=>{ let c=0; for(let x=0;x<=k*d;x+=d) c++; return c; }};
+});
+
+L(1,"l1_sumodd","Суммы",(r)=>{
+  const a=r.int(3,9), step=r.pick([2,3,4,5]), n=r.int(8,15); const first=a; const last=a+step*(n-1);
+  return {prompt:`Найдите сумму ${n} чисел: ${first}, ${first+step}, ${first+2*step}, … , ${last} (каждое следующее на ${step} больше предыдущего).`,ans:(first+last)*n/2,
+    hints:["Сложите первое число с последним, второе — с предпоследним. Что замечаете?","Все такие пары дают одну и ту же сумму."],
+    sol:[`Пары «первое + последнее», «второе + предпоследнее» и т. д. дают по ${first+last}.`,`Всего ${n} чисел, значит ${n} : 2 пар(ы): сумма = ${first+last}·${n}/2 = ${(first+last)*n/2}.`],
+    chk:()=>{ let s=0; for(let i=0;i<n;i++) s+=first+step*i; return s; }};
+});
+
+L(1,"l1_pour","Переливания",(r)=>{
+  const cfg=r.pick([[5,3,4],[7,4,5],[7,3,5],[5,2,3],[9,4,6],[8,5,6],[4,3,2],[7,5,6],[9,5,7],[11,6,8]]); const [A,B,T]=cfg;
+  const next=([x,y])=>{ const o=[[A,y],[x,B],[0,y],[x,0]]; const p=Math.min(x,B-y); o.push([x-p,y+p]); const q=Math.min(y,A-x); o.push([x+q,y-q]); return o; };
+  const d=bfs([0,0],next,s=>s[0]===T||s[1]===T,40); if(d<3||d>10) return null; const path=bfsPath([0,0],next,s=>s[0]===T||s[1]===T,40);
+  return {prompt:`Есть два сосуда: на ${A} л и на ${B} л, и неограниченный запас воды. Разрешается: наполнить сосуд до краёв, вылить сосуд целиком, перелить из одного в другой (пока один не опустеет или другой не наполнится). За какое наименьшее число таких действий можно получить ровно ${T} л в одном из сосудов?`,ans:d,
+    hints:["Опишите состояние парой (сколько в первом, сколько во втором) и выпишите, куда можно прийти за 1 действие.","Ищите кратчайший путь: по ходу записывайте, какие состояния уже были."],
+    sol:[`Состояние — пара (x, y): сколько литров в сосуде на ${A} л и в сосуде на ${B} л. Из (0, 0) перебираем действия по уровням.`,`Кратчайшая цепочка: ${path.map(p=>"("+p[0]+", "+p[1]+")").join(" → ")}.`,`Всего ${d} ${pl(d,"действие","действия","действий")}.`],
+    chk:()=>bfs([0,0],next,s=>s[0]===T||s[1]===T,40)};
+});
+
+L(1,"l1_rects","Подсчёт фигур",(r)=>{
+  const m=r.int(2,5), n=r.int(2,5);
+  return {prompt:`Сколько всего прямоугольников (в том числе квадратов), сторонами лежащих на линиях сетки, можно найти в клетчатом прямоугольнике ${m}×${n} клеток?`,ans:(m*(m+1)/2)*(n*(n+1)/2),
+    hints:["Прямоугольник задаётся двумя вертикальными и двумя горизонтальными линиями сетки.","Сколько способов выбрать 2 линии из всех вертикальных? Из всех горизонтальных?"],
+    sol:[`Вертикальных линий ${n+1}, выбираем 2: ${(n+1)*n/2} способов; горизонтальных ${m+1}: ${(m+1)*m/2} способов.`,`Всего ${(m*(m+1)/2)}·${(n*(n+1)/2)} = ${(m*(m+1)/2)*(n*(n+1)/2)}.`],
+    chk:()=>{ let c=0; for(let x1=0;x1<=n;x1++) for(let x2=x1+1;x2<=n;x2++) for(let y1=0;y1<=m;y1++) for(let y2=y1+1;y2<=m;y2++) c++; return c; }};
+});
+
+L(1,"l1_log","Распил",(r)=>{
+  const k=r.int(4,9), t=r.int(2,6);
+  return {prompt:`Бревно распиливают на ${k} одинаковых частей. Каждый распил занимает ${t} ${pl(t,"минуту","минуты","минут")}. Сколько минут потребуется на всю работу?`,ans:(k-1)*t,
+    hints:["Сколько распилов нужно, чтобы получить 2 части? 3 части?","Число распилов на один меньше числа частей."],
+    sol:[`Чтобы получить ${k} частей, нужно ${k-1} ${pl(k-1,"распил","распила","распилов")}.`,`${k-1}·${t} = ${(k-1)*t} мин.`],
+    chk:()=>{ let pieces=1,time=0; while(pieces<k){ pieces++; time+=t; } return time; }};
+});
+
+L(1,"l1_coins","Способы оплаты",(r)=>{
+  const S=r.int(8,16); const coins=r.pick([[1,2,5],[1,3,5],[2,3,5],[1,2,3]]);
+  const dp=Array(S+1).fill(0); dp[0]=1; coins.forEach(c=>{ for(let s=c;s<=S;s++) dp[s]+=dp[s-c]; });
+  const big=Math.max(...coins), rest=coins.filter(c=>c!==big); const lines=[]; for(let k=0;k*big<=S;k++){ const rem=S-k*big; const d2=Array(rem+1).fill(0); d2[0]=1; rest.forEach(c=>{ for(let s=c;s<=rem;s++) d2[s]+=d2[s-c]; }); lines.push(`${k} монет по ${big}: остаток ${rem}, способов ${d2[rem]}`); }
+  return {prompt:`Сколькими способами можно набрать ровно ${S} тенге монетами в ${coins.join(", ")} тенге? Монет каждого достоинства достаточно, порядок монет не важен.`,ans:dp[S],
+    hints:["Зафиксируйте число самых крупных монет и посчитайте, как набрать остаток меньшими.","Действуйте по порядку: 0 монет крупного достоинства, 1 монета, 2 монеты…"],
+    sol:[`Перебираем число монет самого крупного достоинства (${big}) и считаем способы набрать остаток остальными монетами:`,lines.join("; ")+".",`Сумма: ${dp[S]}.`],
+    chk:()=>{ let c=0; const rec=(i,rem)=>{ if(i===coins.length){ if(rem===0) c++; return; } for(let k=0;k*coins[i]<=rem;k++) rec(i+1,rem-k*coins[i]); }; rec(0,S); return c; }};
+});
+
+L(1,"l1_socks","Гарантия",(r)=>{
+  const c=r.int(3,7), k=r.pick([2,3]);
+  return {prompt:`В тёмной комнате в ящике лежат носки ${c} разных цветов, по 10 штук каждого цвета. Какое наименьшее число носков нужно вытащить наугад, чтобы среди них гарантированно нашлось ${k} одного цвета?`,ans:c*(k-1)+1,
+    hints:["Представьте самый неудачный случай: какие носки вы можете вытащить, так и не получив "+k+" одного цвета?","Сколько носков каждого цвета можно взять в неудачном случае? Затем добавьте ещё один."],
+    sol:[`Худший случай: по ${k-1} носк${k-1===1?"у":"а"} каждого из ${c} цветов — ${c*(k-1)} носков, и ${k} одного цвета нет.`,`Следующий носок обязательно даст ${k} одного цвета: ${c*(k-1)+1}.`],
+    chk:()=>{ for(let n=1;n<=200;n++){ if(Math.ceil(n/c)>=k) return n; } }};
+});
+
+L(1,"l1_pages","Нумерация",(r)=>{
+  const n=r.pick([49,60,85,99,120,150,200,250]); let d=0; for(let i=1;i<=n;i++) d+=String(i).length;
+  return {prompt:`Сколько всего цифр понадобится, чтобы пронумеровать страницы книги от 1 до ${n}?`,ans:d,
+    hints:["Разбейте страницы на группы: однозначные, двузначные, трёхзначные.","Сколько страниц в каждой группе и по сколько цифр на страницу?"],
+    sol:[`Страницы 1–9: 9 цифр. Страницы 10–${Math.min(n,99)}: ${Math.min(n,99)-9}·2 = ${(Math.min(n,99)-9)*2} цифр.`,n>99?`Страницы 100–${n}: ${n-99}·3 = ${(n-99)*3} цифр.`:`Больше страниц нет.`,`Итого ${d}.`],
+    chk:()=>{ return Array.from({length:n},(_,i)=>String(i+1)).join("").length; }};
+});
+
+L(1,"l1_divnot","Делимость",(r)=>{
+  const a=r.pick([3,4,5,6,7]), b=r.pick([2,10,9,8]); if(b===a) return null; const N=r.pick([100,150,200,300,500]);
+  let c=0; for(let i=1;i<=N;i++) if(i%a===0&&i%b!==0) c++; if(c<4) return null;
+  return {prompt:`Сколько натуральных чисел от 1 до ${N} делятся на ${a}, но не делятся на ${b}?`,ans:c,
+    hints:["Сначала посчитайте, сколько чисел делится на "+a+". Затем уберите те из них, которые делятся и на "+b+".","Числа, которые делятся и на "+a+", и на "+b+", делятся на их наименьшее общее кратное."],
+    sol:[`Кратных ${a}: ${Math.floor(N/a)}. Кратных одновременно ${a} и ${b} (т. е. ${lcm(a,b)}): ${Math.floor(N/lcm(a,b))}.`,`${Math.floor(N/a)} ${MN} ${Math.floor(N/lcm(a,b))} = ${c}.`],
+    chk:()=>{ let k=0; for(let i=1;i<=N;i++) if(i%a===0&&i%b!==0) k++; return k; }};
+});
+
+L(1,"l1_lcm","Совместные события",(r)=>{
+  const [a,b]=r.pick([[4,6],[6,8],[10,15],[12,18],[9,12],[14,21],[8,12],[15,20]]); const g=r.int(1,3);
+  return {prompt:`Два маяка вспыхнули одновременно. Первый вспыхивает каждые ${a*g} с, второй — каждые ${b*g} с. Через сколько секунд после этого они вспыхнут одновременно в следующий раз?`,ans:lcm(a*g,b*g),
+    hints:["Время должно делиться и на период первого маяка, и на период второго.","Ищите наименьшее такое число — НОК."],
+    sol:[`Нужно наименьшее число, кратное ${a*g} и ${b*g}.`,`НОК(${a*g}, ${b*g}) = ${lcm(a*g,b*g)}.`],
+    chk:()=>{ for(let t=1;t<10000;t++) if(t%(a*g)===0&&t%(b*g)===0) return t; }};
+});
+
+L(1,"l1_paths","Маршруты",(r)=>{
+  const m=r.int(2,5), n=r.int(2,5);
+  const dp=Array.from({length:m+1},()=>Array(n+1).fill(1)); for(let i=1;i<=m;i++) for(let j=1;j<=n;j++) dp[i][j]=dp[i-1][j]+dp[i][j-1];
+  return {prompt:`Фишка стоит в левом нижнем углу прямоугольника ${m}×${n} клеток (${m} строк, ${n} столбцов). За ход она сдвигается на одну клетку вправо или на одну клетку вверх. Сколько существует путей в правый верхний угол?`,ans:dp[m][n],
+    hints:["Пусть в каждой точке записано число способов дойти до неё. Сколько способов у точек первой строки и первого столбца?","В остальные точки можно попасть сверху или слева — числа складываются."],
+    sol:["Записываем в каждой точке число путей: у краёв единицы, а остальные числа — сумма левого и нижнего соседей.",`В правом верхнем углу получаем ${dp[m][n]}.`],
+    chk:()=>{ let c=0; const rec=(i,j)=>{ if(i===m&&j===n){ c++; return; } if(i<m) rec(i+1,j); if(j<n) rec(i,j+1); }; rec(0,0); return c; }};
+});
+
+L(1,"l1_cube","Окрашенный куб",(r)=>{
+  const n=r.int(4,7); const kind=r.int(0,2); const cnt=(k)=>{ let c=0; for(let x=0;x<n;x++) for(let y=0;y<n;y++) for(let z=0;z<n;z++){ const e=(x===0||x===n-1)+(y===0||y===n-1)+(z===0||z===n-1); if(e===k) c++; } return c; };
+  const k=[2,1,0][kind]; const ans=cnt(k);
+  return {prompt:`Куб ${n}×${n}×${n} склеен из одинаковых маленьких кубиков. Его снаружи покрасили целиком и разобрали обратно на маленькие кубики. Сколько маленьких кубиков ${k===0?"совсем не окрашены":(k===1?"окрашены ровно с одной стороны (одна грань)":"окрашены ровно с двух сторон (две грани)")}?`,ans,
+    hints:["Какие кубики с двумя окрашенными гранями: где они расположены у большого куба?","Рассмотрите рёбра, углы и внутреннюю часть отдельно."],
+    sol:[k===2?`Двух граней касаются кубики на рёбрах без углов: у каждого ребра ${n-2}, рёбер 12 → ${12*(n-2)}.`:k===1?`Одной грани касаются кубики в центре каждой грани: (${n}${MN}2)² на грань, граней 6 → ${6*(n-2)*(n-2)}.`:`Внутри: (${n}${MN}2)³ = ${(n-2)**3}.`,`Ответ: ${ans}.`],
+    chk:()=>cnt(k)};
+});
+
+L(1,"l1_domino","Рекуррентный подсчёт",(r)=>{
+  const n=r.int(5,12);
+  const f=(k)=>k<=1?1:f(k-1)+f(k-2);
+  return {prompt:`Сколькими способами можно выложить полоску 2×${n} клеток плитками-доминошками 1×2 (плитки можно класть и вертикально, и горизонтально, полоска покрывается полностью без наложений)?`,ans:f(n),
+    hints:["Посчитайте для коротких полосок: 2×1, 2×2, 2×3. Нарисуйте варианты.","Посмотрите на левый край: он закрыт либо одной вертикальной плиткой, либо двумя горизонтальными."],
+    sol:[`Пусть a(n) — число способов для 2×n. Левый край закрыт вертикалью (остаётся 2×${n-1}) или двумя горизонтальными (остаётся 2×${n-2}): a(n) = a(n−1) + a(n−2).`,`a(1)=1, a(2)=2, затем 3, 5, 8, 13, 21, 34, 55 … для n=${n}: ${f(n)}.`],
+    chk:()=>{ const memo={}; const rec=(mask,len)=>0; let cells=[]; const W=n; const grid=Array.from({length:2},()=>Array(W).fill(0)); let c=0; const go=()=>{ let i=-1,j=-1; outer:for(let y=0;y<W;y++) for(let x=0;x<2;x++) if(!grid[x][y]){ i=x;j=y;break outer; } if(i<0){ c++; return; } if(i===0&&!grid[1][j]){ grid[0][j]=grid[1][j]=1; go(); grid[0][j]=grid[1][j]=0; } if(j+1<W&&!grid[i][j+1]){ grid[i][j]=grid[i][j+1]=1; go(); grid[i][j]=grid[i][j+1]=0; } }; go(); return c; }};
+});
+
+L(1,"l1_stairs","Рекуррентный подсчёт",(r)=>{
+  const n=r.int(6,13);
+  const f=[1,1]; for(let i=2;i<=n;i++) f.push(f[i-1]+f[i-2]);
+  return {prompt:`Лестница состоит из ${n} ступенек. За один шаг можно подняться на 1 или на 2 ступеньки. Сколькими способами можно подняться на самую верхнюю ступеньку (снизу, с земли)?`,ans:f[n],
+    hints:["Посчитайте количество способов для лестниц из 1, 2, 3 ступенек.","На ступеньку n можно попасть с ступеньки n−1 или n−2."],
+    sol:[`Пусть a(n) — число способов. a(n) = a(n−1) + a(n−2), a(1)=1, a(2)=2.`,`Последовательность: 1, 2, 3, 5, 8, 13, 21, 34, 55, 89 … для n=${n}: ${f[n]}.`],
+    chk:()=>{ let c=0; const rec=(p)=>{ if(p===n){ c++; return; } if(p<n) rec(p+1); if(p+2<=n) rec(p+2); }; rec(0); return c; }};
+});
+
+L(1,"l1_squares","Подсчёт фигур",(r)=>{
+  const n=r.int(3,10);
+  return {prompt:`Сколько всего квадратов (любых размеров, со сторонами по линиям сетки) можно найти на клетчатой доске ${n}×${n}?`,ans:n*(n+1)*(2*n+1)/6,
+    hints:["Посчитайте отдельно квадраты 1×1, 2×2, 3×3 и т. д.","Сколько способов расположить квадрат k×k на доске n×n?"],
+    sol:[`Квадрат k×k можно разместить (${n}${MN}k+1)² способами.`,`Сумма: ${Array.from({length:n},(_,i)=>(n-i)*(n-i)).join(" + ")} = ${n*(n+1)*(2*n+1)/6}.`],
+    chk:()=>{ let c=0; for(let k=1;k<=n;k++) for(let x=0;x+k<=n;x++) for(let y=0;y+k<=n;y++) c++; return c; }};
+});
+
+L(1,"l1_age","Возраст",(r)=>{
+  const x=r.int(6,14), d=r.int(22,32), k=r.int(2,4); // через t лет отец вдвое старше...
+  const F=x+d; // сегодня сын x, отец F
+  // ищем t: F+t = k*(x+t)
+  for(let t=1;t<=30;t++){ if(F+t===k*(x+t)){ return {prompt:`Сыну ${x} ${pl(x,"год","года","лет")}, а отцу ${F} ${pl(F,"год","года","лет")}. Через сколько лет отец будет старше сына ровно в ${k} ${k<5?"раза":"раз"}?`,ans:t,
+    hints:["Пусть пройдёт t лет. Запишите возраст сына и возраст отца через t лет.","Составьте уравнение: возраст отца = "+k+" · возраст сына."],
+    sol:[`Через t лет: отцу ${F}+t, сыну ${x}+t. ${F}+t = ${k}(${x}+t).`,`${F}+t = ${k*x}+${k}t, откуда ${F-k*x} = ${k-1}t, t = ${t}.`],
+    chk:()=>{ for(let y=1;y<=60;y++) if(F+y===k*(x+y)) return y; }}; } }
+  return null;
+});
+
+L(1,"l1_subsetsum","Перебор",(r)=>{
+  const w=r.pick([[1,2,5],[1,3,4],[2,3,7],[1,2,4,8],[1,3,9],[2,5,6],[1,4,6],[3,5,8]]);
+  const s=new Set(); for(let m=1;m<(1<<w.length);m++){ let t=0; w.forEach((x,i)=>{ if(m>>i&1) t+=x; }); s.add(t); }
+  return {prompt:`У вас есть гири весом ${w.join(", ")} г (по одной каждого веса). Гири можно класть только на одну чашу весов. Сколько различных положительных масс можно отмерить этими гирями (используя любой набор гирь, не менее одной)?`,ans:s.size,
+    hints:["Выпишите суммы всех непустых наборов гирь. Сколько наборов всего?","Среди сумм могут быть одинаковые — их считайте один раз."],
+    sol:[`Наборов гирь: ${(1<<w.length)-1}. Выпишем суммы и вычеркнем повторы.`,`Различных сумм: ${s.size}.`],
+    chk:()=>{ const t=new Set(); const rec=(i,sum,any)=>{ if(i===w.length){ if(any) t.add(sum); return; } rec(i+1,sum,any); rec(i+1,sum+w[i],true); }; rec(0,0,false); return t.size; }};
+});
+
+L(1,"l1_digitsprop","Перебор",(r)=>{
+  const t=r.int(0,2);
+  if(t===0){ const k=r.pick([3,4,5,6,7]); const f=n=>{ const a=Math.floor(n/10),b=n%10; return a>0&&b>0&&(a*b)%k===0; }; let c=0; for(let n=10;n<=99;n++) if(f(n)) c++; if(c<5) return null;
+    return {prompt:`Сколько двузначных чисел обладают таким свойством: произведение их цифр делится на ${k}? (Число с нулевой цифрой не подходит, так как произведение равно 0 — считаем только числа без нуля в записи.)`,ans:c,
+      hints:["Переберите цифру десятков и для каждой найдите подходящие цифры единиц.","Произведение делится на "+k+" в зависимости от того, как цифры связаны с делителями "+k+"."],
+      sol:[`Перебираем пары цифр a, b от 1 до 9 и проверяем, делится ли a·b на ${k}.`,`Подходящих пар: ${c}.`],chk:()=>{ let q=0; for(let a=1;a<=9;a++) for(let b=1;b<=9;b++) if((a*b)%k===0) q++; return q; }}; }
+  if(t===1){ const s=r.int(10,16); let c=0; for(let a=1;a<=9;a++) for(let b=0;b<=9;b++) for(let d=0;d<=9;d++) if(a+b+d===s) c++;
+    return {prompt:`Сколько существует трёхзначных чисел, сумма цифр которых равна ${s}?`,ans:c,
+      hints:["Зафиксируйте цифру сотен и посчитайте, сколько пар (десятки, единицы) дают нужный остаток суммы.","Для остатка суммы q число пар цифр с суммой q равно q+1 при q ≤ 9 и 19−q при q ≥ 9."],
+      sol:[`Для каждой цифры сотен a (1–9) нужно b + c = ${s}${MN}a при цифрах 0–9.`,`Складываем количества пар для всех a: ${c}.`],chk:()=>{ let q=0; for(let n=100;n<=999;n++){ const a=Math.floor(n/100),b=Math.floor(n/10)%10,d=n%10; if(a+b+d===s) q++; } return q; }}; }
+  let c=0; for(let n=10;n<=99;n++) if(n%(Math.floor(n/10)+n%10)===0) c++;
+  return {prompt:`Сколько двузначных чисел делятся на сумму своих цифр? (Например, 12 делится на 1+2=3.)`,ans:c,
+    hints:["Перебирайте десятки подряд: 10–19, 20–29, …","Для каждого числа найдите сумму цифр и проверьте деление нацело."],
+    sol:["Проверяем по порядку все двузначные числа: делим число на сумму его цифр.",`Всего: ${c}.`],chk:()=>{ let q=0; for(let n=10;n<=99;n++){ const s=String(n).split("").reduce((x,y)=>x+ +y,0); if(n%s===0) q++; } return q; }};
+});
+
+L(1,"l1_lamps","Перебор и пары",(r)=>{
+  const n=r.int(6,12);
+  return {prompt:`В комнате ${n} лампочек. Каждые две лампочки соединили проводом (один провод на каждую пару). Сколько проводов понадобилось?`,ans:n*(n-1)/2,
+    hints:["Сколько проводов выходит из одной лампочки?","Каждый провод посчитан дважды — у каждого из двух концов."],
+    sol:[`Из каждой лампочки выходит ${n-1} проводов, всего концов ${n}·${n-1}.`,`Проводов вдвое меньше: ${n*(n-1)/2}.`],chk:()=>{ let c=0; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) c++; return c; }};
+});
+
+L(1,"l1_avg","Среднее",(r)=>{
+  const n=r.int(4,8), avg=r.int(3,4), target=avg+1; // нужен средний target
+  const sum=Array.from({length:n},()=>0); const grades=Array.from({length:n},()=>r.int(2,5)); const s=grades.reduce((a,b)=>a+b,0);
+  // сколько пятёрок подряд надо добавить, чтобы среднее стало >= 4.5? выбираем целое решение
+  for(let tgt of [4,4.5]){ for(let k=1;k<=30;k++){ if(k>=2&&(s+5*k)/(n+k)>=tgt && (s+5*(k-1))/(n+k-1)<tgt){ return {prompt:`У Мадины в журнале ${n} оценок: ${grades.join(", ")}. Какое наименьшее количество пятёрок ей нужно получить подряд, чтобы средний балл стал не ниже ${String(tgt).replace(".",",")}?`,ans:k,
+    hints:["Пусть она получит k пятёрок. Запишите новую сумму оценок и новое их количество.","Составьте неравенство для среднего и найдите наименьшее целое k."],
+    sol:[`Сумма сейчас ${s}, оценок ${n}. После k пятёрок: (${s} + 5k)/(${n} + k) ≥ ${tgt}.`,`Наименьшее подходящее k = ${k} (при k−1 условие не выполняется).`],
+    chk:()=>{ for(let q=0;q<=100;q++) if((s+5*q)/(n+q)>=tgt-1e-12) return q; }}; } } }
+  return null;
+});
+
+L(1,"l1_workers","Прямая пропорция",(r)=>{
+  const a=r.int(3,6), d=r.int(4,8), m=r.pick([2,3,4]);
+  return {prompt:`${a} ${pl(a,"маляр","маляра","маляров")} красят забор за ${d*m} ${pl(d*m,"день","дня","дней")}. За сколько дней покрасят такой же забор ${a*m} маляров, если все работают с одинаковой скоростью?`,ans:d,
+    hints:["Сколько «человеко-дней» работы нужно для всего забора?","Если людей больше в несколько раз, времени потребуется во столько же раз меньше."],
+    sol:[`Работа: ${a}·${d*m} = ${a*d*m} человеко-дней.`,`Для ${a*m} маляров: ${a*d*m} : ${a*m} = ${d} дней.`],chk:()=>{ const work=a*d*m; return work/(a*m); }};
+});
+
+L(1,"l1_calendar","Календарь",(r)=>{
+  const start=r.int(0,6); const len=r.pick([28,29,30,31]); const names=["понедельником","вторником","средой","четвергом","пятницей","субботой","воскресеньем"]; const dn=["понедельников","вторников","сред","четвергов","пятниц","суббот","воскресений"]; const q=r.int(0,6);
+  let c=0; for(let d=1;d<=len;d++) if((start+d-1)%7===q) c++;
+  return {prompt:`В некотором месяце ${len} ${pl(len,"день","дня","дней")}, и он начинается с ${names[start]}. Сколько в этом месяце ${dn[q]}?`,ans:c,
+    hints:["Запишите первую неделю по числам и найдите числа нужного дня недели.","Следующие числа этого дня недели отличаются ровно на 7."],
+    sol:["Числа одного дня недели идут через 7: n, n+7, n+14, n+21, n+28.",`Попадают в месяц из ${len} дней: ${c} ${pl(c,"число","числа","чисел")}.`],chk:()=>{ let k=0; for(let d=0;d<len;d++) if((start+d)%7===q) k++; return k; }};
+});
+
+L(1,"l1_circle_liars","Рыцари и лжецы",(r)=>{
+  const n=r.pick([6,8,9,10,11,12]);
+  const states=[]; for(let m=0;m<(1<<n);m++){ let ok=true; for(let i=0;i<n&&ok;i++){ const kn=(m>>i)&1, L1=!((m>>((i+n-1)%n))&1), R1=!((m>>((i+1)%n))&1); const says=L1&&R1; if(kn!==(says?1:0)) ok=false; } if(ok) states.push(m); }
+  const counts=states.map(m=>{ let c=0; for(let i=0;i<n;i++) if(m>>i&1) c++; return c; });
+  if(!counts.length) return null; const mx=Math.max(...counts);
+  return {prompt:`За круглым столом сидят ${n} жителей острова рыцарей и лжецов. Каждый сказал: «Оба моих соседа — лжецы». Какое наибольшее число рыцарей может быть за столом?`,ans:mx,
+    hints:["Если человек — рыцарь, то кто его соседи? Могут ли два рыцаря сидеть рядом?","Рыцари не могут сидеть рядом. А лжецов не должно быть слишком много подряд — почему?"],
+    sol:[`Рыцарь говорит правду, поэтому оба его соседа — лжецы. Лжец лжёт, значит хотя бы один сосед — рыцарь.`,`Подходящие рассадки перебираются полностью; наибольшее число рыцарей равно ${mx}.`],
+    chk:()=>Math.max(...states.map(m=>{ let c=0; for(let i=0;i<n;i++) if(m>>i&1) c++; return c; }))};
+});
+
+L(1,"l1_meeting","Движение",(r)=>{
+  const v1=r.pick([4,5,6,7,8]), v2=r.pick([3,4,5,6,9]); const t=r.int(2,6); const S=(v1+v2)*t;
+  return {prompt:`Из двух пунктов, расстояние между которыми ${S} км, одновременно навстречу друг другу вышли два пешехода со скоростями ${v1} км/ч и ${v2} км/ч. Через сколько часов они встретятся?`,ans:t,
+    hints:["С какой скоростью сокращается расстояние между ними?","Скорость сближения = сумма скоростей."],
+    sol:[`Скорость сближения ${v1}+${v2} = ${v1+v2} км/ч.`,`Время ${S} : ${v1+v2} = ${t} ч.`],chk:()=>{ for(let x=1;x<=100;x++) if((v1+v2)*x===S) return x; }};
+});
+
+L(1,"l1_percent","Проценты",(r)=>{
+  const p=r.pick([10,20,25,40,50]), base=r.pick([200,300,400,500,800,1000]);
+  const up=base*(100+p)/100, down=up*(100-p)/100; if(!Number.isInteger(down)) return null;
+  return {prompt:`Цена куртки ${base} тенге. Её повысили на ${p}%, а затем новую цену снизили на ${p}%. Сколько тенге стала стоить куртка?`,ans:down,
+    hints:["Посчитайте цену после повышения. Затем процент берётся уже от новой цены.","Повышение и снижение на одинаковое число процентов не возвращают цену к исходной."],
+    sol:[`После повышения: ${base}·${(100+p)/100} = ${up}.`,`После снижения: ${up}·${(100-p)/100} = ${down}.`],chk:()=>Math.round(base*(1+p/100)*(1-p/100))};
+});
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ===== Логика, ступень 2 ===== */
+(function(G){
+"use strict";
+const {MN,pl,C,fact,gcd,lcm,perms,bfs,bfsPath,L}=G.__LG;
+
+L(2,"l2_erase","Чётность",(r)=>{
+  const n=r.int(5,8), mode=r.pick(["abs","sum"]);
+  const res=new Set(); const seen=new Set(); const dfs=(a)=>{ const k=a.slice().sort((x,y)=>x-y).join(","); if(seen.has(k)) return; seen.add(k); if(a.length===1){ res.add(a[0]); return; } for(let i=0;i<a.length;i++) for(let j=i+1;j<a.length;j++){ const rest=a.filter((_,t)=>t!==i&&t!==j); dfs(rest.concat([Math.abs(a[i]-a[j])])); } };
+  dfs(Array.from({length:n},(_,i)=>i+1));
+  return {prompt:`На доске написаны числа 1, 2, …, ${n}. За один ход разрешается стереть любые два числа и вместо них записать модуль их разности. Ходы продолжаются, пока не останется одно число. Сколько различных чисел может остаться на доске в конце?`,ans:res.size,
+    hints:["Как меняется чётность суммы всех чисел на доске после одного хода?","Какие значения возможны, если чётность суммы не меняется? Ограничьте и сверху: число не больше наибольшего."],
+    sol:[`Сумма чисел меняется на чётное число (|x−y| и x+y одной чётности), поэтому чётность суммы сохраняется: сумма 1+…+${n} = ${n*(n+1)/2}.`,`Остающееся число имеет ту же чётность и не больше ${n}; перебор всех ходов показывает, что возможны ровно ${res.size} значений.`],
+    chk:()=>{ const rs=new Set(); const sn=new Set(); const go=(a)=>{ const k=a.slice().sort((x,y)=>x-y).join(); if(sn.has(k)) return; sn.add(k); if(a.length===1){ rs.add(a[0]); return; } for(let i=0;i<a.length;i++) for(let j=i+1;j<a.length;j++){ const b=a.filter((_,t)=>t!==i&&t!==j); b.push(Math.abs(a[i]-a[j])); go(b); } }; go(Array.from({length:n},(_,i)=>i+1)); return rs.size; }};
+});
+
+L(2,"l2_incl3","Включения и исключения",(r)=>{
+  const a=r.int(1,4), b=r.int(1,4), c=r.int(1,4), ab=r.int(1,4), ac=r.int(1,4), bc=r.int(1,4), abc=r.int(1,3), none=r.int(2,6); // only-regions
+  const A=a+ab+ac+abc, B=b+ab+bc+abc, Cc=c+ac+bc+abc; const AB=ab+abc, AC=ac+abc, BC=bc+abc; const total=a+b+c+ab+ac+bc+abc+none;
+  return {prompt:`В классе ${total} учеников. Футболом занимаются ${A}, шахматами — ${B}, танцами — ${Cc}. Футболом и шахматами одновременно — ${AB}, футболом и танцами — ${AC}, шахматами и танцами — ${BC}, а всеми тремя кружками — ${abc}. Сколько учеников не занимаются ни одним из этих кружков?`,ans:none,
+    hints:["Сколько учеников занимаются хотя бы одним кружком? Складывать числа A, B, C нельзя — кто посчитан дважды?","Формула: |A∪B∪C| = |A|+|B|+|C| − (пары) + (все три)."],
+    sol:[`Хотя бы одним: ${A}+${B}+${Cc} ${MN} (${AB}+${AC}+${BC}) + ${abc} = ${A+B+Cc-(AB+AC+BC)+abc}.`,`Ни одним: ${total} ${MN} ${A+B+Cc-(AB+AC+BC)+abc} = ${none}.`],
+    chk:()=>{ const els=[]; const push=(n,f,s,d)=>{ for(let i=0;i<n;i++) els.push([f,s,d]); }; push(a,1,0,0); push(b,0,1,0); push(c,0,0,1); push(ab,1,1,0); push(ac,1,0,1); push(bc,0,1,1); push(abc,1,1,1); push(none,0,0,0); const cA=els.filter(e=>e[0]).length, cB=els.filter(e=>e[1]).length, cC=els.filter(e=>e[2]).length; if(cA!==A||cB!==B||cC!==Cc||els.length!==total) return NaN; return els.filter(e=>!e[0]&&!e[1]&&!e[2]).length; }};
+});
+
+L(2,"l2_regular","Графы",(r)=>{
+  const n=r.pick([8,10,12,14,16,9,11,13,15]), k=r.pick([3,4,5,6]); if((n*k)%2) return null; if(k>=n) return null;
+  return {prompt:`В классе ${n} человек. Каждый дружит ровно с ${k} одноклассниками (дружба взаимна). Сколько всего пар друзей в классе?`,ans:n*k/2,
+    hints:["Сложите числа друзей у всех учеников. Что получится, если каждую пару друзей посчитать от обоих её участников?","Каждая пара друзей входит в эту сумму ровно дважды."],
+    sol:[`Сумма «числа друзей» по всем: ${n}·${k} = ${n*k}.`,`Каждая пара посчитана дважды, поэтому пар ${n*k/2}.`],
+    chk:()=>{ const adj=Array.from({length:n},()=>new Set()); for(let i=0;i<n;i++){ for(let d=1;d<=Math.floor(k/2);d++){ adj[i].add((i+d)%n); adj[(i+d)%n].add(i); } if(k%2) { adj[i].add((i+n/2)%n); adj[(i+n/2)%n].add(i); } } if(adj.some(s=>s.size!==k)) return NaN; let e=0; adj.forEach(s=>e+=s.size); return e/2; }};
+});
+
+L(2,"l2_stars","Разбиения",(r)=>{
+  const m=r.int(7,12), k=r.pick([3,4]);
+  let c=0; const rec=(i,rem)=>{ if(i===k-1){ if(rem>=1) c++; return; } for(let x=1;x<=rem-(k-1-i);x++) rec(i+1,rem-x); };
+  return {prompt:`Сколькими способами можно разложить ${m} одинаковых яблок по ${k} различным корзинам так, чтобы в каждой корзине было хотя бы одно яблоко?`,ans:C(m-1,k-1),
+    hints:["Положите по одному яблоку в каждую корзину. Сколько яблок осталось раздать и можно ли теперь оставлять корзины пустыми?","Представьте оставшиеся яблоки в ряд и поставьте перегородки между корзинами."],
+    sol:[`Сначала по одному яблоку в корзины, останется ${m-k}.`,`Раздаём ${m-k} яблок по ${k} корзинам без ограничений: C(${m-k+k-1}, ${k-1}) = C(${m-1}, ${k-1}) = ${C(m-1,k-1)}.`],
+    chk:()=>{ let q=0; const rr=(i,rem)=>{ if(i===k-1){ if(rem>=1) q++; return; } for(let x=1;x<rem;x++) rr(i+1,rem-x); }; rr(0,m); return q; }};
+});
+
+L(2,"l2_dirichlet","Принцип Дирихле",(r)=>{
+  const a=r.int(3,9), b=r.int(3,10), c=r.int(3,10), k=r.int(3,5); const lim=[a,b,c].map(x=>Math.min(x,k-1)); const ans=lim.reduce((s,x)=>s+x,0)+1; if(ans>a+b+c) return null;
+  return {prompt:`В мешке лежат ${a} красных, ${b} синих и ${c} зелёных шаров. Какое наименьшее число шаров нужно вытащить не глядя, чтобы среди них гарантированно оказалось ${k} ${pl(k,"шар","шара","шаров")} одного цвета?`,ans,
+    hints:["Представьте самый неудачный набор: у какого цвета можно взять не более k−1 шара? Учтите, что шаров цвета может быть меньше.","Сложите максимально «неудачные» количества по цветам и прибавьте один шар."],
+    sol:[`В худшем случае берём из каждого цвета не более ${k-1} шаров (но не больше, чем есть): ${lim.join(" + ")} = ${lim.reduce((s,x)=>s+x,0)}.`,`Следующий шар даст ${k} одного цвета: ${ans}.`],
+    chk:()=>{ let worst=0; for(let x=0;x<=a;x++) for(let y=0;y<=b;y++) for(let z=0;z<=c;z++) if(x<k&&y<k&&z<k) worst=Math.max(worst,x+y+z); return worst+1; }};
+});
+
+L(2,"l2_tourist","Движение с конца",(r)=>{
+  const T=r.pick([30,36,40,45,48,54,60,72,84,90,96,120]); const a=r.pick([3,4,5]), b=r.pick([2,3,4]); const x=r.int(2,6), y=r.int(1,5);
+  const d1=T/a+x; if(!Number.isInteger(d1)) return null; const rem1=T-d1; const d2=rem1/b+y; if(!Number.isInteger(d2)||d2<=0||rem1<=0) return null; const last=rem1-d2; if(last<=0||!Number.isInteger(last)) return null;
+  const frac=(k)=>k===2?"половину":k===3?"треть":k===4?"четверть":"пятую часть";
+  return {prompt:`Турист шёл три дня. В первый день он прошёл ${frac(a)} всего пути и ещё ${x} км, во второй день — ${frac(b)} оставшегося пути и ещё ${y} км, а в третий день — последние ${last} км. Сколько километров весь путь?`,ans:T,
+    hints:["Начните с конца: сколько километров оставалось перед третьим днём?","Перед вторым днём: от остатка пути отнимите «ещё "+y+" км» — что получится по сравнению с долей остатка?"],
+    sol:[`Идём с конца. Во второй день турист прошёл 1/${b} остатка и ещё ${y} км, и осталось ${last} км. Значит, ${(b-1)}/${b} остатка равны ${last} + ${y} = ${last+y} км, весь остаток после первого дня: ${rem1} км.`,`В первый день: 1/${a} пути и ещё ${x} км, осталось ${rem1} км. Тогда ${a-1}/${a} пути равны ${rem1} + ${x} = ${rem1+x} км, весь путь: ${T} км.`],
+    chk:()=>{ for(let t=1;t<=1000;t++){ const d1=t/a+x, rem=t-d1; if(!Number.isInteger(d1)) continue; const d2=rem/b+y; if(Number.isInteger(d2)&&rem-d2===last) return t; } return NaN; }};
+});
+
+L(2,"l2_pipes","Работа",(r)=>{
+  const trip=r.pick([[6,12,12],[10,15,30],[12,24,24],[6,3,6],[4,12,12],[8,24,24],[20,30,60]]); const [pa,pb,pc]=trip;
+  // A fills in pa, B fills in pb, C drains in pc: time together
+  const num=pa*pb*pc, den=pb*pc+pa*pc-pa*pb; if(den<=0||num%den!==0) return null; const t=num/den; if(t<2||t>40) return null;
+  return {prompt:`Бассейн наполняется первой трубой за ${pa} ч, второй — за ${pb} ч, а через сливную трубу вода полностью вытекает за ${pc} ч. За сколько часов наполнится пустой бассейн, если открыть все три трубы одновременно?`,ans:t,
+    hints:["Какую долю бассейна каждая труба наполняет (или сливает) за 1 час?","Сложите доли с учётом знака: слив — со знаком минус. Время = 1 : общая скорость."],
+    sol:[`За час: 1/${pa} + 1/${pb} ${MN} 1/${pc} = ${den}/${num} бассейна.`,`Время: ${num}/${den} = ${t} ч.`],
+    chk:()=>{ for(let x=1;x<=100;x++) if(x*(pb*pc+pa*pc-pa*pb)===pa*pb*pc) return x; }};
+});
+
+L(2,"l2_lasttwo","Последние цифры",(r)=>{
+  const a=r.pick([3,7,9,11,13,17,19,21,23,27,29]), n=r.int(30,150);
+  const ans=Number((BigInt(a)**BigInt(n))%100n); if(ans<10) return null;
+  const cyc=(()=>{ const seen={}; const arr=[]; let x=1; for(let i=1;i<=200;i++){ x=(x*a)%100; if(seen[x]!==undefined){ const st=seen[x]; return {arr,st,p:i-1-st}; } seen[x]=i-1; arr.push(x); } return {arr,st:0,p:0}; })();
+  return {prompt:`Найдите две последние цифры числа ${a}^${n} (запишите число от 0 до 99; например, если последние цифры «07», запишите 7).`,ans,
+    hints:["Выпишите несколько первых степеней, оставляя только две последние цифры. Что происходит со временем?","Последние цифры степеней повторяются с некоторым периодом. Найдите период и остаток показателя."],
+    sol:[`Степени ${a} (две последние цифры): ${cyc.arr.slice(0,Math.min(cyc.arr.length,12)).join(", ")}${cyc.arr.length>12?", …":""}.`,`Дальше последовательность повторяется с периодом ${cyc.p}. Показатель ${n} попадает на позицию с последними цифрами ${ans}.`],
+    chk:()=>{ let x=1; for(let i=0;i<n;i++) x=(x*a)%100; return x; }};
+});
+
+L(2,"l2_remainder","Остатки",(r)=>{
+  const base=r.pick([2,3,5,6]), mod=r.pick([13,17,19,23,29]), n=r.int(40,160);
+  const ans=Number((BigInt(base)**BigInt(n))%BigInt(mod)); if(ans<2) return null;
+  const cy=(()=>{ const arr=[1]; let x=1; for(let i=1;i<=mod+1;i++){ x=(x*base)%mod; if(x===1&&i>0){ return {arr:arr.slice(1).concat([1]).slice(0,i),p:i}; } arr.push(x); } return {arr:arr.slice(1),p:mod-1}; })();
+  return {prompt:`Найдите остаток от деления ${base}^${n} на ${mod}.`,ans,
+    hints:["Считайте остатки от деления последовательных степеней: умножайте предыдущий остаток на "+base+" и берите остаток от деления на "+mod+".","Остатки начнут повторяться. Найдите длину цикла и сведите показатель к остатку от деления на длину цикла."],
+    sol:[`Остатки степеней ${base}^k при делении на ${mod} (k = 1, 2, …): ${cy.arr.join(", ")}, затем всё повторяется с периодом ${cy.p}.`,`${n} = ${Math.floor(n/cy.p)}·${cy.p} + ${n%cy.p}, поэтому остаток такой же, как у ${base}^${n%cy.p}: ${ans}.`],
+    chk:()=>{ let x=1; for(let i=0;i<n;i++) x=(x*base)%mod; return x; }};
+});
+
+L(2,"l2_digitmult","Перебор по условию",(r)=>{
+  const k=r.pick([4,5,6,7,8,9]); let s=0,c=0; for(let a=1;a<=9;a++) for(let b=0;b<=9;b++){ const N=10*a+b; if(N===k*(a+b)){ s+=N; c++; } } if(c<1||s<2) return null;
+  return {prompt:`Найдите сумму всех двузначных чисел, каждое из которых ровно в ${k} ${k<5?"раза":"раз"} больше суммы своих цифр.`,ans:s,
+    hints:["Запишите число как 10a + b и составьте равенство 10a + b = "+k+"(a + b).","Выразите одну цифру через другую и переберите допустимые значения цифр."],
+    sol:[`10a + b = ${k}(a + b), поэтому ${10-k}a = ${k-1}b.`,`Допустимые пары цифр дают числа; их сумма равна ${s}.`],
+    chk:()=>{ let q=0; for(let N=10;N<=99;N++){ const d=String(N).split("").reduce((x,y)=>x+ +y,0); if(N===k*d) q+=N; } return q; }};
+});
+
+L(2,"l2_take","Игры",(r)=>{
+  const m=r.int(3,6), n=r.int(m+4,m*5+5); if(n%(m+1)===0) return null;
+  return {prompt:`Двое по очереди берут из кучи, в которой ${n} камней, от 1 до ${m} камней за ход. Выигрывает тот, кто берёт последний камень. Игрок A ходит первым и играет безошибочно. Сколько камней останется в куче после его первого хода?`,ans:n-(n%(m+1)),
+    hints:["Какие количества камней в куче «проигрышные» для того, чей ход? Начните с малых куч.","Если в куче "+(m+1)+" камней, то любой ход ведёт к выигрышу противника. Что дальше?"],
+    sol:[`Куча из ${m+1} камней (и любое кратное ${m+1}) проигрышна для того, кто ходит: что бы он ни взял, соперник добирает до ${m+1}.`,`Поэтому A должен оставить кратное ${m+1}: взять ${n%(m+1)}, останется ${n-(n%(m+1))}.`],
+    chk:()=>{ const win=[false]; for(let x=1;x<=n;x++){ let w=false; for(let t=1;t<=m&&t<=x;t++) if(!win[x-t]) w=true; win[x]=w; } for(let t=1;t<=m;t++) if(!win[n-t]) return n-t; return NaN; }};
+});
+
+L(2,"l2_consec","Перебор и закономерность",(r)=>{
+  const N=r.pick([30,45,54,63,75,81,90,105,135,150,165,180,210]);
+  let c=0; for(let s=1;s<N;s++){ let t=0; for(let e=s;t<N;e++){ t+=e; if(t===N&&e>s) c++; } } if(c<2) return null;
+  return {prompt:`Сколькими способами число ${N} можно представить в виде суммы двух или более последовательных натуральных чисел? (Способы, отличающиеся только порядком слагаемых, считаются одним.)`,ans:c,
+    hints:["Сумма k последовательных чисел начиная с a равна ka + k(k−1)/2. Перебирайте число слагаемых k.","Для каждого k проверьте, получается ли целое положительное a."],
+    sol:[`Для k слагаемых: N = k·a + k(k−1)/2, значит a = (N ${MN} k(k−1)/2)/k должно быть натуральным.`,`Подходящих k: ${c}.`],
+    chk:()=>{ let q=0; for(let k=2;k<=N;k++){ const rest=N-k*(k-1)/2; if(rest>0&&rest%k===0) q++; } return q; }};
+});
+
+L(2,"l2_derange","Перестановки",(r)=>{
+  const n=r.int(4,7);
+  const ps=perms(Array.from({length:n},(_,i)=>i)); const c=ps.filter(p=>p.every((x,i)=>x!==i)).length;
+  return {prompt:`В почтовом отделении перепутали ${n} писем и ${n} конвертов. Сколькими способами можно разложить письма по конвертам (по одному письму в конверт) так, чтобы ни одно письмо не попало в «свой» конверт?`,ans:c,
+    hints:["Для малых n (2, 3, 4) выпишите все варианты и посчитайте подходящие.","Рекуррентно: D(n) = (n−1)(D(n−1) + D(n−2)). D(2)=1, D(3)=2."],
+    sol:[`D(2)=1, D(3)=2, D(4)=9, D(5)=44, D(6)=265, D(7)=1854 — каждое следующее D(n) = (n−1)(D(n−1)+D(n−2)).`,`Для n=${n}: ${c}.`],
+    chk:()=>{ let q=0; for(const p of perms(Array.from({length:n},(_,i)=>i))){ if(p.every((x,i)=>x!==i)) q++; } return q; }};
+});
+
+L(2,"l2_round","Перестановки",(r)=>{
+  const n=r.int(5,8);
+    return {prompt:`За круглым столом нужно рассадить ${n} человек. Две рассадки считаются одинаковыми, если одну можно получить поворотом стола. Сколькими способами можно их рассадить так, чтобы Асан и Берик сидели рядом?`,ans:2*fact(n-2),
+    hints:["Склейте Асана и Берика в одного «двойного» человека. Сколько способов рассадить теперь "+(n-1)+" объектов по кругу?","Круговые перестановки n объектов: (n−1)!. Не забудьте про порядок внутри пары."],
+    sol:[`Склеиваем пару: ${n-1} объектов по кругу — (${n-1}−1)! = ${fact(n-2)} способов.`,`Внутри пары 2 порядка: 2·${fact(n-2)} = ${2*fact(n-2)}.`],
+    chk:()=>{ let q=0; const all=perms(Array.from({length:n-1},(_,i)=>i+1)); for(const p of all){ const seat=[0].concat(p); const i=seat.indexOf(1), j=seat.indexOf(2); const d=Math.abs(i-j); if(d===1||d===n-1) q++; } return q; }};
+});
+
+L(2,"l2_divisors","Делимость",(r)=>{
+  const N=r.pick([60,72,84,90,96,108,120,126,144,150,180,216,240,252,300,360,420,480,504,540,720]);
+  let c=0; for(let d=1;d<=N;d++) if(N%d===0) c++;
+  return {prompt:`Сколько натуральных делителей у числа ${N} (включая 1 и само число)?`,ans:c,
+    hints:["Разложите число на простые множители.","Если N = p^a · q^b · …, то число делителей равно (a+1)(b+1)·…"],
+    sol:[`Разложение: ${(function(){ let n=N,s=[],p=2; while(n>1){ let e=0; while(n%p===0){ n/=p; e++; } if(e) s.push(p+(e>1?"^"+e:"")); p++; } return s.join("·"); })()}.`,`Число делителей — произведение (показатель+1): ${c}.`],
+    chk:()=>{ let q=0; for(let d=1;d<=N;d++) if(N%d===0) q++; return q; }};
+});
+
+L(2,"l2_diag","Подсчёт",(r)=>{
+  const n=r.int(7,15);
+  return {prompt:`Сколько диагоналей у выпуклого ${n}-угольника? (Диагональ — отрезок, соединяющий две несоседние вершины.)`,ans:n*(n-3)/2,
+    hints:["Сколько диагоналей выходит из одной вершины?","Каждая диагональ посчитана дважды — по одной для каждого из двух её концов."],
+    sol:[`Из каждой вершины выходит ${n-3} диагонали, всего ${n}(${n-3}) = ${n*(n-3)} «концов».`,`Диагоналей: ${n*(n-3)/2}.`],
+    chk:()=>{ let q=0; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){ const d=j-i; if(d!==1&&d!==n-1) q++; } return q; }};
+});
+
+L(2,"l2_words","Перестановки с повторами",(r)=>{
+  const w=r.pick(["МАМА","ПАПА","БАНАН","КАЗАХ","ТАТАР","КАЛАЛА","ГОРОД","ТЕТРАДЬ","АЛМАТЫ","ШАШКА","ГАЗЕТА"]).toString();
+  const set=new Set(perms(w.split("")).map(p=>p.join(""))); const ans=set.size;
+  return {prompt:`Сколько различных «слов» (наборов букв, не обязательно осмысленных) можно получить, переставляя все буквы слова «${w}»?`,ans,
+    hints:["Сколько было бы перестановок, если бы все буквы были разными?","Повторяющиеся буквы дают одинаковые слова: разделите на число способов переставить одинаковые буквы между собой."],
+    sol:[`Всего перестановок ${w.length}! = ${fact(w.length)}, но одинаковые буквы можно переставлять между собой без изменения слова.`,`Делим на произведение факториалов повторов — получаем ${ans}.`],
+    chk:()=>{ const s=new Set(); for(const p of perms(w.split(""))) s.add(p.join("")); return s.size; }};
+});
+
+L(2,"l2_rooks","Расстановки",(r)=>{
+  const n=r.int(4,6), k=r.int(2,3);
+  return {prompt:`Сколькими способами можно поставить ${k} одинаковые ладьи на доску ${n}×${n} так, чтобы они не били друг друга (никакие две не стоят в одной строке или в одном столбце)?`,ans:C(n,k)*C(n,k)*fact(k),
+    hints:["Сколько способов выбрать строки, в которых стоят ладьи? А столбцы?","Когда строки и столбцы выбраны, ладьи нужно «поженить» — сколькими способами?"],
+    sol:[`Выбираем ${k} строк из ${n}: C(${n},${k}) = ${C(n,k)}, столбцы — тоже ${C(n,k)}.`,`Ладьи можно разместить по выбранным строкам и столбцам ${fact(k)} способами. Всего ${C(n,k)}·${C(n,k)}·${fact(k)} = ${C(n,k)*C(n,k)*fact(k)}.`],
+    chk:()=>{ let q=0; const cells=[]; for(let i=0;i<n;i++) for(let j=0;j<n;j++) cells.push([i,j]); const rec=(start,chosen)=>{ if(chosen.length===k){ q++; return; } for(let t=start;t<cells.length;t++){ const [i,j]=cells[t]; if(chosen.every(([a,b])=>a!==i&&b!==j)) rec(t+1,chosen.concat([[i,j]])); } }; rec(0,[]); return q; }};
+});
+
+L(2,"l2_couples","Графы",(r)=>{
+  const n=r.int(4,10);
+  return {prompt:`На вечеринке ${n} супружеских пар. Каждый человек пожал руку каждому из остальных гостей, кроме своего супруга (супруги не здороваются). Сколько всего рукопожатий произошло?`,ans:C(2*n,2)-n,
+    hints:["Сколько всего пар гостей можно составить из "+(2*n)+" человек?","Какие пары не пожимали друг другу руки?"],
+    sol:[`Всего пар людей: C(${2*n},2) = ${C(2*n,2)}.`,`Вычитаем ${n} супружеских пар: ${C(2*n,2)-n}.`],
+    chk:()=>{ let q=0; for(let i=0;i<2*n;i++) for(let j=i+1;j<2*n;j++) if(Math.floor(i/2)!==Math.floor(j/2)) q++; return q; }};
+});
+
+L(2,"l2_avgage","Среднее",(r)=>{
+  const n=r.int(8,14), a=r.int(13,16), b=r.int(a+1,a+3), coach=(n+1)*b-n*a; if(coach<28||coach>60) return null;
+  return {prompt:`Средний возраст ${n} футболистов команды равен ${a} ${pl(a,"год","года","лет")}. Когда к ним добавился тренер, средний возраст всех стал равен ${b} ${pl(b,"год","года","лет")}. Сколько лет тренеру?`,ans:coach,
+    hints:["Найдите суммарный возраст футболистов и суммарный возраст вместе с тренером.","Тренер — это разность двух сумм."],
+    sol:[`Сумма возрастов футболистов: ${n}·${a} = ${n*a}. Вместе с тренером: ${n+1}·${b} = ${(n+1)*b}.`,`Тренеру ${(n+1)*b} ${MN} ${n*a} = ${coach}.`],
+    chk:()=>{ for(let x=1;x<100;x++) if((n*a+x)/(n+1)===b) return x; }};
+});
+
+L(2,"l2_chase","Движение",(r)=>{
+  const v2=r.pick([4,5,6,8,10]), dv=r.pick([2,3,4,5]), v1=v2+dv, t=r.int(2,8), gap=dv*t;
+  return {prompt:`Велосипедист едет со скоростью ${v1} км/ч и догоняет пешехода, идущего в ту же сторону со скоростью ${v2} км/ч. Сейчас между ними ${gap} км. Сколько километров проедет велосипедист до момента, когда догонит пешехода?`,ans:v1*t,
+    hints:["С какой скоростью сокращается расстояние между ними?","Найдите время сближения, затем путь велосипедиста за это время."],
+    sol:[`Скорость сближения ${v1}${MN}${v2} = ${dv} км/ч, время ${gap}:${dv} = ${t} ч.`,`Путь велосипедиста ${v1}·${t} = ${v1*t} км.`],
+    chk:()=>{ for(let x=1;x<=200;x++) if(v1*x-v2*x===gap) return v1*x; }};
+});
+
+L(2,"l2_coinweigh","Взвешивания",(r)=>{
+  const n=r.pick([9,10,20,26,27,28,50,80,81,82,100,200,243,244]); let k=0,p=1; while(p<n){ p*=3; k++; }
+  return {prompt:`Среди ${n} внешне одинаковых монет одна фальшивая — она легче остальных. Какое наименьшее число взвешиваний на чашечных весах без гирь гарантированно позволяет найти фальшивую монету?`,ans:k,
+    hints:["Одно взвешивание имеет три исхода (левая легче, правая легче, равенство). На сколько групп можно разделить подозреваемые монеты?","Сколько монет можно «проверить» за k взвешиваний? Это степень тройки."],
+    sol:[`За k взвешиваний можно различить до 3^k монет: 3^1=3, 3^2=9, 3^3=27, 3^4=81, 3^5=243.`,`Наименьшее k, для которого 3^k ≥ ${n}: k = ${k}.`],
+    chk:()=>{ let kk=0; while(Math.pow(3,kk)<n) kk++; return kk; }};
+});
+
+L(2,"l2_blocked","Маршруты",(r)=>{
+  const m=r.int(4,6), n=r.int(4,6); const bx=r.int(1,m-1), by=r.int(1,n-1);
+  const dp=Array.from({length:m+1},()=>Array(n+1).fill(0)); dp[0][0]=1; for(let i=0;i<=m;i++) for(let j=0;j<=n;j++){ if(i===bx&&j===by){ dp[i][j]=0; continue; } if(i>0) dp[i][j]+=dp[i-1][j]; if(j>0) dp[i][j]+=dp[i][j-1]; } dp[0][0]=1;
+  return {prompt:`Фишка стоит в точке (0, 0) координатной сетки и за один ход сдвигается на 1 вправо или на 1 вверх. Сколько существует путей в точку (${m}, ${n}), если в точку (${bx}, ${by}) заходить нельзя?`,ans:dp[m][n],
+    hints:["Сначала посчитайте, сколькими способами можно дойти без запрета. Потом вычтите пути, проходящие через запрещённую точку.","Пути через точку (x, y): (способов дойти до неё) · (способов дойти из неё до конца)."],
+    sol:[`Без запретов: C(${m+n},${m}) = ${C(m+n,m)}.`,`Через запрещённую точку проходит C(${bx+by},${bx})·C(${m-bx+n-by},${m-bx}) = ${C(bx+by,bx)*C(m-bx+n-by,m-bx)} путей. Ответ: ${C(m+n,m)} ${MN} ${C(bx+by,bx)*C(m-bx+n-by,m-bx)} = ${dp[m][n]}.`],
+    chk:()=>{ let c=0; const rec=(x,y)=>{ if(x===bx&&y===by) return; if(x===m&&y===n){ c++; return; } if(x<m) rec(x+1,y); if(y<n) rec(x,y+1); }; rec(0,0); return c; }};
+});
+
+L(2,"l2_noneof","Включения и исключения",(r)=>{
+  const [a,b,c]=r.pick([[2,3,5],[2,3,7],[2,5,7],[3,4,5],[2,3,11],[3,5,7],[2,7,11],[4,5,7]]); const N=r.pick([100,120,150,200,210,300,420]);
+  let q=0; for(let i=1;i<=N;i++) if(i%a&&i%b&&i%c) q++;
+  return {prompt:`Сколько натуральных чисел от 1 до ${N} не делятся ни на ${a}, ни на ${b}, ни на ${c}?`,ans:q,
+    hints:["Посчитайте, сколько чисел делится хотя бы на одно из трёх. Используйте исключение повторов.","Формула для трёх множеств: сумма − пары + все три."],
+    sol:[`Кратных ${a}: ${Math.floor(N/a)}, ${b}: ${Math.floor(N/b)}, ${c}: ${Math.floor(N/c)}.`,`С учётом пересечений хотя бы на одно делятся ${N-q}, не делятся ни на одно: ${q}.`],
+    chk:()=>{ let t=0; for(let i=1;i<=N;i++) if(i%a!==0&&i%b!==0&&i%c!==0) t++; return t; }};
+});
+
+L(2,"l2_matches","Подсчёт",(r)=>{
+  const m=r.int(3,8), n=r.int(3,8);
+  return {prompt:`Из спичек выложили сетку из ${m}×${n} квадратиков (${m} строк, ${n} столбцов), каждая сторона клетки — одна спичка, общие стороны соседних клеток — одна спичка. Сколько спичек понадобилось?`,ans:m*(n+1)+n*(m+1),
+    hints:["Сколько горизонтальных линий и сколько спичек в каждой?","Сколько вертикальных линий и сколько спичек в каждой?"],
+    sol:[`Горизонтальных линий ${m+1}, в каждой ${n} спичек: ${(m+1)*n}.`,`Вертикальных линий ${n+1}, в каждой ${m} спичек: ${(n+1)*m}. Всего ${m*(n+1)+n*(m+1)}.`],
+    chk:()=>{ let q=0; for(let i=0;i<=m;i++) for(let j=0;j<n;j++) q++; for(let i=0;i<m;i++) for(let j=0;j<=n;j++) q++; return q; }};
+});
+
+L(2,"l2_circleliars","Рыцари и лжецы",(r)=>{
+  const n=r.pick([8,10,12,14,16,18,20]);
+  const sols=[]; for(let m=0;m<(1<<Math.min(n,16));m++){ let ok=true; for(let i=0;i<n&&ok;i++){ const kn=(m>>i)&1, right=(m>>((i+1)%n))&1; const says=!right; if(kn!==(says?1:0)) ok=false; } if(ok) sols.push(m); }
+  if(!sols.length) return null; const liars=sols.map(m=>{ let c=0; for(let i=0;i<n;i++) if(!((m>>i)&1)) c++; return c; }); if(new Set(liars).size!==1) return null;
+  return {prompt:`За круглым столом сидят ${n} жителей острова рыцарей и лжецов. Каждый сказал: «Мой сосед справа — лжец». Сколько за столом лжецов?`,ans:liars[0],
+    hints:["Если человек — рыцарь, кто его сосед справа? А если лжец?","Кто сидит справа от рыцаря и кто справа от лжеца? Попробуйте «зациклить» цепочку."],
+    sol:[`Справа от рыцаря всегда лжец. Справа от лжеца всегда рыцарь (иначе его слова были бы правдой).`,`Значит, рыцари и лжецы чередуются, лжецов ровно половина: ${n/2}.`],
+    chk:()=>{ const out=new Set(); for(let m=0;m<(1<<n);m++){ let ok=true; for(let i=0;i<n&&ok;i++){ const kn=(m>>i)&1, right=(m>>((i+1)%n))&1; if(kn!==(!right?1:0)) ok=false; } if(ok){ let c=0; for(let i=0;i<n;i++) if(!((m>>i)&1)) c++; out.add(c); } } return out.size===1?[...out][0]:NaN; }};
+});
+
+L(2,"l2_digitsum_range","Закономерность",(r)=>{
+  const N=r.pick([49,59,69,89,99,109,149,199,249,299]);
+  let s=0; for(let i=1;i<=N;i++) s+=String(i).split("").reduce((a,b)=>a+ +b,0);
+  return {prompt:`Найдите сумму всех цифр, использованных при записи всех натуральных чисел от 1 до ${N}.`,ans:s,
+    hints:["Посчитайте отдельно сумму цифр в разряде единиц и в разряде десятков (и сотен).","В каждом полном десятке цифры единиц дают 0+1+…+9 = 45."],
+    sol:["Складываем отдельно по разрядам: единицы, десятки, сотни.",`Итого ${s}.`],
+    chk:()=>{ let t=0; for(let i=1;i<=N;i++) for(const ch of String(i)) t+=+ch; return t; }};
+});
+
+L(2,"l2_digitcount","Закономерность",(r)=>{
+  const d=r.pick([1,2,3,5,7,9]), N=r.pick([99,150,199,250,299,399,499,599]);
+  let c=0; for(let i=1;i<=N;i++) for(const ch of String(i)) if(+ch===d) c++;
+  return {prompt:`Сколько раз встречается цифра ${d} при записи всех натуральных чисел от 1 до ${N}?`,ans:c,
+    hints:["Считайте отдельно: сколько раз цифра стоит в разряде единиц, в разряде десятков, в разряде сотен.","В каждой сотне цифра в разряде единиц встречается 10 раз, в разряде десятков — тоже 10 раз."],
+    sol:["Разбиваем по разрядам и считаем отдельно.",`Всего цифра ${d} встречается ${c} раз.`],
+    chk:()=>{ let t=0; for(let i=1;i<=N;i++) t+=String(i).split(String(d)).length-1; return t; }};
+});
+
+L(2,"l2_pairs_sum","Пары с условием",(r)=>{
+  const S=r.int(20,60), n=r.int(S+3,S+30);
+  let c=0; for(let a=1;a<=n;a++) for(let b=a+1;b<=n;b++) if(a+b===S) c++;
+  return {prompt:`Сколько существует пар различных натуральных чисел от 1 до ${n}, сумма которых равна ${S}? (Пары (a, b) и (b, a) считаются одной.)`,ans:c,
+    hints:["Если меньшее число равно a, чему равно большее? Какие ограничения на a?","Перебирайте a от 1 до половины суммы."],
+    sol:[`Пара (a, ${S}−a): нужно a < ${S}−a и ${S}−a ≤ ${n}.`,`Подходят a от ${Math.max(1,S-n)} до ${Math.floor((S-1)/2)}: ${c} пар.`],
+    chk:()=>{ let q=0; for(let a=1;a<=n;a++) for(let b=a+1;b<=n;b++) if(a+b===S) q++; return q; }};
+});
+
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ===== Логика, ступень 3 ===== */
+(function(G){
+"use strict";
+const {MN,pl,C,fact,gcd,lcm,perms,bfs,L}=G.__LG;
+
+L(3,"l3_pairsum","Принцип Дирихле",(r)=>{
+  const n=r.int(5,10), N=2*n, S=2*n+1; // 1..N, пары с суммой S: (1,N),(2,N-1)...
+  const other=r.pick([0,1]);
+  if(other===0){
+    let best=0; for(let m=0;m<(1<<N);m++){ let ok=true; for(let a=1;a<=n&&ok;a++){ if(((m>>(a-1))&1)&&((m>>(S-a-1))&1)) ok=false; } if(ok){ let c=0; for(let i=0;i<N;i++) if(m>>i&1) c++; best=Math.max(best,c); } }
+    return {prompt:`Из чисел 1, 2, …, ${N} выбирают несколько. Какое наименьшее количество чисел нужно выбрать, чтобы среди выбранных гарантированно нашлись два числа с суммой ${S}?`,ans:best+1,
+      hints:["Разбейте числа на пары, дающие в сумме "+S+". Сколько таких пар?","Сколько чисел можно выбрать, не взяв обоих чисел ни из одной пары? Тогда следующее число создаст пару."],
+      sol:[`Пары: (1, ${N}), (2, ${N-1}), … — всего ${n} пар, каждое число в одной паре.`,`Можно выбрать по одному числу из каждой пары, то есть ${n} чисел, и пары не будет. Значит, нужно ${n+1} число.`],
+      chk:()=>{ let b=0; for(let m=0;m<(1<<N);m++){ let ok=true; for(let a=1;a<=N&&ok;a++) for(let c=a+1;c<=N&&ok;c++) if(((m>>(a-1))&1)&&((m>>(c-1))&1)&&a+c===S) ok=false; if(ok){ let cnt=0; for(let i=0;i<N;i++) if(m>>i&1) cnt++; b=Math.max(b,cnt); } } return b+1; }}; }
+  const d=r.int(2,4), M=r.int(10,16);
+  let best=0; for(let m=0;m<(1<<M);m++){ let ok=true; for(let a=1;a+d<=M&&ok;a++) if(((m>>(a-1))&1)&&((m>>(a+d-1))&1)) ok=false; if(ok){ let c=0; for(let i=0;i<M;i++) if(m>>i&1) c++; best=Math.max(best,c); } }
+  return {prompt:`Из чисел 1, 2, …, ${M} выбирают несколько. Какое наименьшее количество чисел нужно выбрать, чтобы среди выбранных гарантированно нашлись два числа, разность которых равна ${d}?`,ans:best+1,
+    hints:["Разбейте числа на цепочки: 1, "+(1+d)+", "+(1+2*d)+", … Из каждой цепочки можно ли взять соседние числа?","Сколько чисел можно выбрать из одной цепочки длины k так, чтобы никакие два соседних в цепочке не были выбраны?"],
+    sol:[`Числа разбиваются на ${d} цепочек по шагу ${d}; в каждой цепочке «опасные» пары — соседние числа.`,`Максимум безопасного набора ${best}; ответ ${best+1}.`],
+    chk:()=>{ let b=0; for(let m=0;m<(1<<M);m++){ let ok=true; for(let a=1;a<=M&&ok;a++) for(let c=a+1;c<=M&&ok;c++) if(((m>>(a-1))&1)&&((m>>(c-1))&1)&&c-a===d) ok=false; if(ok){ let cnt=0; for(let i=0;i<M;i++) if(m>>i&1) cnt++; b=Math.max(b,cnt); } } return b+1; }};
+});
+
+L(3,"l3_invariant","Инвариант",(r)=>{
+  const k=r.int(3,5); const nums=Array.from({length:k},()=>r.int(1,4)); const ans=nums.reduce((p,x)=>p*(x+1),1)-1;
+  const sim=(a,order)=>{ a=a.slice(); while(a.length>1){ const i=order(a.length), j=order(a.length-1); const x=a.splice(i,1)[0]; const y=a.splice(Math.min(j,a.length-1),1)[0]; a.push(x+y+x*y); } return a[0]; };
+  return {prompt:`На доске написаны числа ${nums.join(", ")}. За один ход можно стереть любые два числа a и b и записать вместо них число a + b + ab. Ходы делают, пока не останется одно число. Какое число останется? (Докажите себе, что результат не зависит от порядка ходов.)`,ans,
+    hints:["Попробуйте на двух числах: чему равно (a+1)(b+1) и чему равно (a+b+ab)+1?","Какое выражение, составленное из всех чисел на доске, не меняется при ходе?"],
+    sol:[`a + b + ab = (a+1)(b+1) ${MN} 1, поэтому произведение (число+1) по всем числам на доске не меняется.`,`Начальное произведение: ${nums.map(x=>`(${x}+1)`).join("·")} = ${ans+1}. Остаётся число ${ans+1} ${MN} 1 = ${ans}.`],
+    chk:()=>{ const o1=sim(nums,()=>0), o2=sim(nums,n=>n-1), o3=sim(nums,n=>Math.floor(n/2)); return (o1===o2&&o2===o3)?o1:NaN; }};
+});
+
+L(3,"l3_game_set","Игры",(r)=>{
+  const set=r.pick([[1,3,4],[1,2,5],[1,4,6],[2,3,5],[1,3],[1,4],[1,2,4],[1,5,7]]); const n=r.int(10,28);
+  const win=[false]; for(let x=1;x<=n;x++){ let w=false; for(const t of set) if(t<=x&&!win[x-t]) w=true; win[x]=w; }
+  if(!win[n]) return null; const wins=set.filter(t=>t<=n&&!win[n-t]);
+  if(wins.length!==1) return null; const mv=wins[0]; if(n-mv<2) return null;
+  return {prompt:`Двое по очереди берут из кучи камни: за ход можно взять ${set.slice(0,-1).join(", ")} или ${set[set.length-1]} ${pl(set[set.length-1],"камень","камня","камней")}. Выигрывает тот, кто берёт последний камень. В куче ${n} камней, первым ходит игрок A и играет безошибочно. Сколько камней останется в куче после его первого хода?`,ans:n-mv,
+    hints:["Найдите «проигрышные» количества камней для того, кто ходит: начните с 0, 1, 2, … и отмечайте, из каких куч можно попасть в проигрышную.","Позиция выигрышная, если из неё можно перейти в проигрышную. Составьте таблицу по возрастанию числа камней."],
+    sol:["Строим таблицу: куча проигрышная (для ходящего), если из неё нельзя попасть ни в одну проигрышную кучу.",`Проигрышные кучи: ${(()=>{ const w=[false],ls=[0]; for(let x=1;x<=n;x++){ let q=false; for(const t of set) if(t<=x&&!w[x-t]) q=true; w[x]=q; if(!q) ls.push(x); } return ls.join(", "); })()}.`,`Из ${n} камней единственный выигрышный ход — взять ${mv}, оставив ${n-mv} (проигрышное для соперника).`],
+    chk:()=>{ const w2=Array(n+1).fill(null); const f=(x)=>{ if(w2[x]!==null) return w2[x]; let res=false; for(const t of set) if(t<=x&&!f(x-t)) res=true; return w2[x]=res; }; const outs=set.filter(t=>t<=n&&!f(n-t)); return outs.length===1?n-outs[0]:NaN; }};
+});
+
+L(3,"l3_nim2","Игры",(r)=>{
+  const a=r.int(5,15); let b=r.int(5,15); if(Math.abs(a-b)<2) b=a+r.int(2,6);
+  return {prompt:`Есть две кучки камней: в одной ${a}, в другой ${b}. Двое по очереди берут любое ненулевое число камней из ОДНОЙ кучки. Выигрывает тот, кто берёт последний камень. Игрок A ходит первым и играет безошибочно. Сколько камней он должен взять на первом ходу?`,ans:Math.abs(a-b),
+    hints:["Какая позиция проигрышна для того, кто ходит: когда кучки равны или разные? Почему?","Если кучки равны, то на любой ход соперника можно ответить симметрично."],
+    sol:["Равные кучки — проигрышная позиция для того, кто ходит: на любой ход можно ответить таким же ходом в другой кучке.",`Поэтому A должен сделать кучки равными: взять ${Math.abs(a-b)} камней из большей кучи.`],
+    chk:()=>{ const M=Math.max(a,b); const memo=new Map(); const win=(x,y)=>{ const k=x*100+y; if(memo.has(k)) return memo.get(k); let w=false; for(let t=1;t<=x&&!w;t++) if(!win(x-t,y)) w=true; for(let t=1;t<=y&&!w;t++) if(!win(x,y-t)) w=true; if(x===0&&y===0) w=false; memo.set(k,w); return w; }; let cnt=0,mv=0; for(let t=1;t<=a;t++) if(!win(a-t,b)){ cnt++; mv=t; } for(let t=1;t<=b;t++) if(!win(a,b-t)){ cnt++; mv=t; } return cnt===1?mv:NaN; }};
+});
+
+L(3,"l3_lamps","Квадраты",(r)=>{
+  const n=r.pick([50,80,100,150,200,300,400,500,1000]);
+  return {prompt:`В ряду стоят ${n} выключенных лампочек, пронумерованных числами от 1 до ${n}. Сначала человек №1 нажимает кнопки у всех лампочек, затем человек №2 — у лампочек с номерами, кратными 2, затем человек №3 — у лампочек с номерами, кратными 3, и так далее до человека №${n}. Каждое нажатие меняет состояние лампочки на противоположное. Сколько лампочек будет гореть в конце?`,ans:Math.floor(Math.sqrt(n)),
+    hints:["Лампочка с номером m будет нажата столько раз, сколько у числа m делителей. Когда это число нечётно?","У какого числа нечётное количество делителей?"],
+    sol:["Лампочка горит, если нажата нечётное число раз, то есть если у номера нечётное число делителей.","Делители разбиваются на пары (d, m/d); нечётное число делителей — только у полных квадратов. Квадратов от 1 до "+n+": "+Math.floor(Math.sqrt(n))+"."],
+    chk:()=>{ const on=Array(n+1).fill(false); for(let p=1;p<=n;p++) for(let m=p;m<=n;m+=p) on[m]=!on[m]; return on.filter(Boolean).length; }};
+});
+
+L(3,"l3_josephus","Моделирование",(r)=>{
+  const n=r.int(10,30), k=r.pick([2,3]);
+  const sim=()=>{ const a=Array.from({length:n},(_,i)=>i+1); let i=0; while(a.length>1){ i=(i+k-1)%a.length; a.splice(i,1); } return a[0]; };
+  const ans=sim(); if(ans<2) return null;
+  return {prompt:`${n} человек стоят по кругу и пронумерованы по часовой стрелке от 1 до ${n}. Считают по кругу, начиная с первого: каждый ${k}-й по счёту выбывает из круга (счёт продолжается со следующего за выбывшим). Так продолжают, пока не останется один человек. Какой номер у оставшегося?`,ans,
+    hints:["Смоделируйте процесс на бумаге: выпишите всех в ряд и вычёркивайте каждого "+k+"-го.","Следите за тем, откуда продолжается счёт после вычёркивания."],
+    sol:[`Моделируем: каждый ${k}-й выбывает. Порядок выбывания: ${(()=>{ const a=Array.from({length:n},(_,i)=>i+1); let i=0; const out=[]; while(a.length>1){ i=(i+k-1)%a.length; out.push(a.splice(i,1)[0]); } return out.join(", "); })()}.`,`Остаётся человек с номером ${ans}.`],
+    chk:()=>{ let J=0; for(let m=2;m<=n;m++) J=(J+k)%m; return J+1; }};
+});
+
+L(3,"l3_regions","Рекуррентный подсчёт",(r)=>{
+  const t=r.pick(["lines","circles"]), n=r.int(5,12);
+  if(t==="lines"){ let regions=1; for(let i=0;i<n;i++) regions+=i+1;
+    return {prompt:`На плоскости проведены ${n} прямых, никакие две из которых не параллельны и никакие три не пересекаются в одной точке. На сколько частей они делят плоскость?`,ans:regions,
+      hints:["Посмотрите на малые случаи: 1 прямая — 2 части, 2 прямые — 4 части, 3 прямые — ?","Когда добавляется новая прямая, на сколько частей она увеличивает их число? Сколько точек пересечения у неё с предыдущими?"],
+      sol:["Новая k-я прямая пересекает предыдущие в k−1 точках, делится ими на k отрезков и лучей и добавляет k новых частей.",`Итого 1 + 1 + 2 + … + ${n} = ${regions}.`],
+      chk:()=>{ let q=1; for(let k=1;k<=n;k++) q+=k; return q; }}; }
+  let regions=1; for(let i=1;i<=n;i++) regions+= (i===1?1:2*(i-1));
+  return {prompt:`На плоскости нарисованы ${n} окружностей, любые две из которых пересекаются ровно в двух точках, и никакие три не проходят через одну точку. На сколько частей они делят плоскость?`,ans:n*n-n+2,
+    hints:["1 окружность — 2 части, 2 окружности — 4 части, 3 — ? Нарисуйте.","Новая окружность пересекает каждую из предыдущих в двух точках. На сколько дуг она разбивается и сколько частей добавляет?"],
+    sol:[`k-я окружность делится 2(k−1) точками на 2(k−1) дуг и добавляет столько же новых частей (для k ≥ 2).`,`Итого 2 + 2 + 4 + … + 2(${n}−1) = ${n*n-n+2}.`],
+    chk:()=>{ let q=1; for(let k=1;k<=n;k++) q+= (k===1?1:2*(k-1)); return q; }};
+});
+
+L(3,"l3_kings","Максимум",(r)=>{
+  const m=r.int(3,5), n=r.int(3,5); const cells=[]; for(let i=0;i<m;i++) for(let j=0;j<n;j++) cells.push([i,j]);
+  let best=0; const rec=(idx,chosen)=>{ if(chosen.length+(cells.length-idx)<=best) return; if(idx===cells.length){ best=Math.max(best,chosen.length); return; } const [i,j]=cells[idx]; if(chosen.every(([a,b])=>Math.abs(a-i)>1||Math.abs(b-j)>1)) rec(idx+1,chosen.concat([[i,j]])); rec(idx+1,chosen); }; rec(0,[]);
+  const ans=Math.ceil(m/2)*Math.ceil(n/2);
+  return {prompt:`Какое наибольшее число королей можно поставить на доску ${m}×${n} клеток так, чтобы никакие два не били друг друга? (Король бьёт все соседние клетки, включая диагональные.)`,ans,
+    hints:["Разбейте доску на квадраты 2×2 (в углу может остаться полоска). Сколько королей может поместиться в одном квадрате 2×2?","Постройте пример: поставьте королей через клетку по строкам и столбцам."],
+    sol:[`В любом квадрате 2×2 не больше одного короля. Доска разбивается на ${Math.ceil(m/2)}·${Math.ceil(n/2)} таких блоков (края неполные).`,`Оценка и пример (короли в клетках с нечётными номерами строки и столбца) дают ${ans}.`],
+    chk:()=>{ let b2=0; const rr=(idx,chosen)=>{ if(chosen.length+(cells.length-idx)<=b2) return; if(idx===cells.length){ b2=Math.max(b2,chosen.length); return; } const [i,j]=cells[idx]; if(chosen.every(([a,b])=>Math.abs(a-i)>1||Math.abs(b-j)>1)) rr(idx+1,chosen.concat([[i,j]])); rr(idx+1,chosen); }; rr(0,[]); return b2; }};
+});
+
+L(3,"l3_dominoes","Раскраска",(r)=>{
+  const [m,n]=r.pick([[4,4],[4,6],[6,6],[4,8],[6,4],[8,4],[5,6],[6,8]]); // m*n чётно
+  const removed=[[0,0],[m-1,n-1]]; // противоположные углы
+  const same=((0+0)%2)===(((m-1)+(n-1))%2);
+  const cells=[]; const id={}; for(let i=0;i<m;i++) for(let j=0;j<n;j++){ if(removed.some(([a,b])=>a===i&&b===j)) continue; id[i+","+j]=cells.length; cells.push([i,j]); }
+  const adj=cells.map(([i,j])=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>id[(i+a)+","+(j+b)]).filter(x=>x!==undefined));
+  const matchR=Array(cells.length).fill(-1); const black=cells.map((c,k)=>k).filter(k=>(cells[k][0]+cells[k][1])%2===0);
+  const tryK=(u,seen)=>{ for(const v of adj[u]){ if(seen[v]) continue; seen[v]=1; if(matchR[v]<0||tryK(matchR[v],seen)){ matchR[v]=u; return true; } } return false; };
+  let mm=0; for(const u of black){ if(tryK(u,{})) mm++; }
+  const ans=mm;
+  return {prompt:`Из доски ${m}×${n} вырезали две противоположные угловые клетки (левую верхнюю и правую нижнюю). Какое наибольшее число плиток-доминошек 1×2 можно положить на оставшиеся клетки без наложений и выхода за доску?`,ans,
+    hints:["Раскрасьте доску в шахматном порядке. Какого цвета вырезанные клетки и сколько осталось клеток каждого цвета?","Каждая доминошка покрывает одну чёрную и одну белую клетку. Чего меньше?"],
+    sol:[`Каждая доминошка закрывает ровно одну клетку каждого цвета. После выреза чёрных клеток ${black.length}, белых ${cells.length-black.length}.`,`Доминошек не больше, чем клеток «редкого» цвета: ${Math.min(black.length,cells.length-black.length)}; пример укладки существует (проверено), поэтому ответ ${ans}.`],
+    chk:()=>{ const mr=Array(cells.length).fill(-1); let q=0; const go=(u,seen)=>{ for(const v of adj[u]){ if(seen[v]) continue; seen[v]=1; if(mr[v]<0||go(mr[v],seen)){ mr[v]=u; return true; } } return false; }; for(let k=0;k<cells.length;k++) if((cells[k][0]+cells[k][1])%2===0&&go(k,{})) q++; return q; }};
+});
+
+L(3,"l3_digitsum_count","Перебор",(r)=>{
+  const N=r.pick([99,199,299,499,999]), S=r.int(5,16);
+  let c=0; for(let n=1;n<=N;n++) if(String(n).split("").reduce((x,y)=>x+ +y,0)===S) c++; if(c<4) return null;
+  return {prompt:`Сколько натуральных чисел от 1 до ${N} имеют сумму цифр, равную ${S}?`,ans:c,
+    hints:["Разбейте по количеству цифр и считайте по очереди: однозначные, двузначные, трёхзначные.","Для каждого числа цифр посчитайте, сколькими способами цифры дают нужную сумму."],
+    sol:["Считаем отдельно по числу цифр и складываем результаты.",`Итого ${c}.`],
+    chk:()=>{ let q=0; for(let n=1;n<=N;n++){ let s=0,t=n; while(t){ s+=t%10; t=Math.floor(t/10); } if(s===S) q++; } return q; }};
+});
+
+L(3,"l3_palindromes","Перебор",(r)=>{
+  const len=r.pick([4,5,6]), k=r.pick([3,4,5,6,7,9,11]);
+  let c=0; const lo=Math.pow(10,len-1), hi=Math.pow(10,len)-1; const hl=Math.ceil(len/2); for(let h=Math.pow(10,hl-1);h<Math.pow(10,hl);h++){ const hs=String(h); const full=hs+hs.slice(0,len-hl).split("").reverse().join(""); if(+full%k===0) c++; } if(c<4) return null;
+  return {prompt:`Сколько существует ${len}-значных палиндромов (чисел, которые одинаково читаются слева направо и справа налево), делящихся на ${k}?`,ans:c,
+    hints:["Сколько цифр определяют палиндром целиком?","Запишите палиндром через его свободные цифры и условие делимости на "+k+"."],
+    sol:[`${len}-значный палиндром задаётся первыми ${Math.ceil(len/2)} цифрами (первая — не нуль).`,`Проверяем делимость на ${k} для каждого — получаем ${c}.`],
+    chk:()=>{ let q=0; for(let n=lo;n<=hi;n++){ const s=String(n); let pal=true; for(let i=0;i<s.length;i++) if(s[i]!==s[s.length-1-i]) pal=false; if(pal&&n%k===0) q++; } return q; }};
+});
+
+L(3,"l3_stairs_ban","Рекуррентный подсчёт",(r)=>{
+  const n=r.int(9,14), b=r.int(3,n-3);
+  const dp=Array(n+1).fill(0); dp[0]=1; for(let i=1;i<=n;i++){ if(i===b){ dp[i]=0; continue; } dp[i]=dp[i-1]+(i>=2?dp[i-2]:0); }
+  return {prompt:`Лестница состоит из ${n} ступенек. Поднимаясь снизу, за один шаг можно подняться на 1 или на 2 ступеньки. Ступенька №${b} сломана, на неё наступать нельзя (перешагивать через неё можно). Сколькими способами можно подняться на самую верхнюю ступеньку?`,ans:dp[n],
+    hints:["Пусть a(k) — число способов добраться до ступеньки k. Как a(k) выражается через a(k−1) и a(k−2)?","Для сломанной ступеньки положите a(b) = 0."],
+    sol:[`a(0)=1, a(k)=a(k−1)+a(k−2), но a(${b})=0.`,`Вычисляем по порядку до ${n}: ${dp[n]}.`],
+    chk:()=>{ let c=0; const rec=(p)=>{ if(p===n){ c++; return; } for(const s of [1,2]){ const q=p+s; if(q<=n&&q!==b) rec(q); } }; rec(0); return c; }};
+});
+
+L(3,"l3_perimeter_tri","Перебор",(r)=>{
+  const P=r.int(14,30);
+  let c=0; for(let a=1;a<=P;a++) for(let b=a;b<=P;b++){ const cc=P-a-b; if(cc>=b&&a+b>cc) c++; }
+  return {prompt:`Сколько существует различных (неравных между собой) треугольников с целыми длинами сторон и периметром ${P}?`,ans:c,
+    hints:["Пусть a ≤ b ≤ c. Какому условию должны удовлетворять стороны, чтобы треугольник существовал?","Условие: a + b > c. Перебирайте наименьшую сторону a, затем b."],
+    sol:[`Стороны a ≤ b ≤ c, a + b + c = ${P}, неравенство треугольника a + b > c.`,`Перебор по a и b даёт ${c} треугольников.`],
+    chk:()=>{ let q=0; for(let a=1;a<=P;a++) for(let b=a;b<=P;b++) for(let d=b;d<=P;d++) if(a+b+d===P&&a+b>d) q++; return q; }};
+});
+
+L(3,"l3_maxprod","Оценка + пример",(r)=>{
+  const N=r.int(8,20);
+  const best=Array(N+1).fill(0); best[0]=1; for(let s=1;s<=N;s++) for(let p=1;p<=s;p++) best[s]=Math.max(best[s],p*best[s-p]);
+  return {prompt:`Число ${N} разбили на несколько натуральных слагаемых (одно слагаемое тоже допустимо) и перемножили их. Какое наибольшее произведение могло получиться?`,ans:best[N],
+    hints:["Попробуйте разбить на двойки и тройки. Что выгоднее: 2+2 или 4, 3+3 или 6?","Слагаемых, больших 4, не бывает в оптимальном разбиении: любое число k ≥ 5 лучше заменить на 2 и k−2."],
+    sol:["Заменяем слагаемые, большие 4, на двойку и остаток — произведение не уменьшается; четвёрки заменяем на 2+2; единицы объединяем с другими слагаемыми.","Остаются только двойки и тройки, причём троек как можно больше.",`Наибольшее произведение: ${best[N]}.`],
+    chk:()=>{ let b=0; const rec=(rem,mx,prod)=>{ if(rem===0){ b=Math.max(b,prod); return; } for(let p=Math.min(rem,mx);p>=1;p--) rec(rem-p,p,prod*p); }; rec(N,N,1); return b; }};
+});
+
+L(3,"l3_inversions","Минимум ходов",(r)=>{
+  const n=r.int(5,7); const p=r.shuffle(Array.from({length:n},(_,i)=>i+1)); let inv=0; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) if(p[i]>p[j]) inv++; if(inv<4) return null;
+  return {prompt:`В ряд выложены карточки с числами ${p.join(", ")}. За один ход можно поменять местами две соседние карточки. За какое наименьшее число ходов можно расположить карточки по возрастанию?`,ans:inv,
+    hints:["Назовём «беспорядком» пару карточек, где большее число стоит левее меньшего. Как меняется число беспорядков за один ход?","За один обмен соседних число беспорядков меняется ровно на 1."],
+    sol:["Обмен соседних карточек меняет число «беспорядков» (инверсий) ровно на 1, поэтому ходов не меньше числа инверсий.",`Пузырьковая сортировка достигает этой границы. Число инверсий: ${inv}.`],
+    chk:()=>bfs(p,s=>{ const o=[]; for(let i=0;i<s.length-1;i++){ const t=s.slice(); [t[i],t[i+1]]=[t[i+1],t[i]]; o.push(t); } return o; },s=>s.every((x,i)=>i===0||s[i-1]<x),40)};
+});
+
+L(3,"l3_twopan","Взвешивания",(r)=>{
+  const w=r.pick([[1,3,9],[1,3,9,27],[1,2,5,10],[1,4,16],[2,3,7],[1,2,6,18],[1,3,5,11]]); const target=r.pick([0]);
+  const s=new Set(); const rec=(i,sum)=>{ if(i===w.length){ if(sum>0) s.add(sum); return; } rec(i+1,sum); rec(i+1,sum+w[i]); rec(i+1,sum-w[i]); }; rec(0,0);
+  return {prompt:`На чашечных весах есть гири весом ${w.join(", ")} г (по одной штуке). Гири можно класть на любую чашу, а взвешиваемый предмет кладут на левую. Сколько различных положительных масс предмета можно точно определить (получить равновесие)?`,ans:s.size,
+    hints:["Каждая гиря может лежать на левой чаше, на правой или не использоваться. Как это записывается в виде суммы со знаками?","Положительные значения сумм ±w. Следите, чтобы одинаковые значения посчитать один раз."],
+    sol:[`Масса предмета равна ±w₁ ± w₂ … (каждая гиря входит с плюсом, минусом или не входит): ${Math.pow(3,w.length)} комбинаций.`,`Различных положительных значений: ${s.size}.`],
+    chk:()=>{ const t=new Set(); const go=(i,sum)=>{ if(i===w.length){ if(sum>0) t.add(sum); return; } go(i+1,sum); go(i+1,sum+w[i]); go(i+1,sum-w[i]); }; go(0,0); return t.size; }};
+});
+
+L(3,"l3_period","Периодичность",(r)=>{
+  const a=r.int(2,9), b=r.int(2,9), N=r.pick([100,150,200,250,300,500,1000,2025,2026,2027]);
+  // a_n = a_{n-1} - a_{n-2}; сумма первых N членов
+  const seq=[a,b]; for(let i=2;i<N;i++) seq.push(seq[i-1]-seq[i-2]); const s=seq.slice(0,N).reduce((x,y)=>x+y,0); const ans=Math.abs(s); if(ans<2) return null;
+  return {prompt:`Последовательность задана так: a₁ = ${a}, a₂ = ${b}, а далее каждое число равно разности двух предыдущих: aₙ = aₙ₋₁ ${MN} aₙ₋₂. Найдите модуль суммы первых ${N} членов (то есть |a₁ + a₂ + … + a${N}|).`,ans,
+    hints:["Выпишите первые 8–10 членов. Что замечаете?","Последовательность периодична. Найдите период и сумму членов одного периода."],
+    sol:[`Члены: ${seq.slice(0,8).join(", ")}, … Период 6, сумма шести подряд идущих членов равна 0.`,`Из ${N} членов остаётся неполный период из ${N%6} членов, их сумма: ${s}. Модуль: ${ans}.`],
+    chk:()=>{ let x=a,y=b,t=0; for(let i=1;i<=N;i++){ let cur; if(i===1) cur=a; else if(i===2) cur=b; else { cur=y-x; x=y; y=cur; t+=cur; continue; } t+=cur; } return Math.abs(t); }};
+});
+
+L(3,"l3_crt","Остатки",(r)=>{
+  const mods=r.pick([[3,4,5],[4,5,7],[5,6,7],[3,5,7],[4,7,9],[5,7,8]]); const n0=r.int(40,mods[0]*mods[1]*mods[2]-1); const rem=mods.map(m=>n0%m);
+  let f=null; for(let n=1;n<=mods[0]*mods[1]*mods[2]*2;n++) if(mods.every((m,i)=>n%m===rem[i])){ f=n; break; }
+  if(f<20) return null;
+  return {prompt:`Найдите наименьшее натуральное число, которое при делении на ${mods[0]} даёт остаток ${rem[0]}, при делении на ${mods[1]} — остаток ${rem[1]}, при делении на ${mods[2]} — остаток ${rem[2]}.`,ans:f,
+    hints:["Выпишите числа, дающие первый остаток, и отберите из них те, что удовлетворяют второму условию.","Все такие числа образуют арифметическую прогрессию с шагом НОК модулей."],
+    sol:[`Числа с остатком ${rem[0]} при делении на ${mods[0]}, одновременно подходящие под второе условие, идут с шагом НОК(${mods[0]}, ${mods[1]}) = ${lcm(mods[0],mods[1])}: ${(()=>{ const l=[]; for(let n=1;n<=f+lcm(mods[0],mods[1]);n++) if(n%mods[0]===rem[0]&&n%mods[1]===rem[1]) l.push(n); return l.slice(0,8).join(", ")+(l.length>8?", …":""); })()}.`,`Из них первое, дающее остаток ${rem[2]} при делении на ${mods[2]}: ${f}.`],
+    chk:()=>{ for(let n=1;n<5000;n++) if(n%mods[0]===rem[0]&&n%mods[1]===rem[1]&&n%mods[2]===rem[2]) return n; }};
+});
+
+L(3,"l3_bridge4","Переправа",(r)=>{
+  const t=r.shuffle([1,2,3,4,5,6,7,8,9,10,12]).slice(0,4).sort((x,y)=>x-y);
+  const full=(1<<4)-1; // бит=1: человек на левом берегу
+  const best=(()=>{ const dist=new Map(); const key=(m,s)=>m*2+s; dist.set(key(full,0),0); const pq=[[0,full,0]];
+    while(pq.length){ pq.sort((x,y)=>x[0]-y[0]); const [d,m,s]=pq.shift(); if(dist.get(key(m,s))<d) continue; if(m===0) return d;
+      if(s===0){ for(let i=0;i<4;i++) if(m>>i&1) for(let j=i;j<4;j++) if(m>>j&1){ const nm=m&~(1<<i)&~(1<<j); const nd=d+Math.max(t[i],t[j]); const k=key(nm,1); if(!dist.has(k)||dist.get(k)>nd){ dist.set(k,nd); pq.push([nd,nm,1]); } } }
+      else { for(let i=0;i<4;i++) if(!(m>>i&1)){ const nm=m|(1<<i); const nd=d+t[i]; const k=key(nm,0); if(!dist.has(k)||dist.get(k)>nd){ dist.set(k,nd); pq.push([nd,nm,0]); } } } }
+    return -1; })();
+  return {prompt:`Четверо путников хотят ночью перейти мост. У них один фонарик, без него идти нельзя. По мосту могут идти одновременно не более двух человек со скоростью более медленного из них. Одному путнику нужно ${t[0]} мин., второму — ${t[1]} мин., третьему — ${t[2]} мин., четвёртому — ${t[3]} мин. За какое наименьшее время (в минутах) все четверо могут оказаться на другом берегу?`,ans:best,
+    hints:["Фонарик нужно возвращать. Кому выгоднее возвращаться — самому быстрому?","Сравните две схемы: быстрый возит всех поодиночке, или два самых медленных идут вместе, а быстрые заранее подготовлены."],
+    sol:[`Пусть времена a ≤ b ≤ c ≤ d (${t.join(", ")}). Схема 1: быстрый возит по очереди: 2a + b + c + d = ${2*t[0]+t[1]+t[2]+t[3]}.`,`Схема 2: двое самых медленных идут вместе: a + 3b + d = ${t[0]+3*t[1]+t[3]}. Наименьшее: ${best} мин.`],
+    chk:()=>Math.min(2*t[0]+t[1]+t[2]+t[3],t[0]+3*t[1]+t[3])};
+});
+
+L(3,"l3_ttzeros","Делимость",(r)=>{
+  const n=r.int(40,300), p=r.pick([5,5,5,2,3]);
+  let e=0; for(let q=p;q<=n;q*=p) e+=Math.floor(n/q);
+  const what=p===5?"нулями":`множителя ${p} (то есть наибольшая степень ${p}, делящая ${n}!)`;
+  if(p===5) return {prompt:`Сколькими нулями оканчивается число ${n}! = 1·2·3·…·${n}?`,ans:e,
+    hints:["Нуль на конце появляется от множителя 10 = 2·5. Чего в произведении меньше — двоек или пятёрок?","Сколько чисел до "+n+" делятся на 5? А на 25? А на 125?"],
+    sol:["Пятёрок в разложении меньше, чем двоек, поэтому число нулей равно числу пятёрок в разложении n!.",`${Math.floor(n/5)} + ${Math.floor(n/25)} + ${Math.floor(n/125)} + … = ${e}.`],
+    chk:()=>{ let f=1n; for(let i=2;i<=n;i++) f*=BigInt(i); let z=0; while(f%10n===0n){ f/=10n; z++; } return z; }};
+  return {prompt:`В какой наибольшей степени число ${p} входит в разложение ${n}! на простые множители? (Найдите наибольшее k, при котором ${n}! делится на ${p}^k.)`,ans:e,
+    hints:["Сколько чисел от 1 до "+n+" делятся на "+p+"? А на "+p+"²? А на "+p+"³?","Каждое кратное "+p+"^m даёт ещё один множитель "+p+" сверх предыдущих."],
+    sol:["Формула Лежандра: складываем количества чисел, кратных p, p², p³, …",`Итого ${e}.`],
+    chk:()=>{ let f=1n; for(let i=2;i<=n;i++) f*=BigInt(i); let z=0; const P=BigInt(p); while(f%P===0n){ f/=P; z++; } return z; }};
+});
+
+L(3,"l3_subsets","Подмножества",(r)=>{
+  const n=r.int(8,14), m=r.pick([3,4,5]);
+  let c=0; for(let mask=1;mask<(1<<n);mask++){ let s=0; for(let i=0;i<n;i++) if(mask>>i&1) s+=i+1; if(s%m===0) c++; }
+  return {prompt:`Сколько непустых подмножеств множества {1, 2, …, ${n}} имеют сумму элементов, делящуюся на ${m}?`,ans:c,
+    hints:["Какие остатки при делении на "+m+" дают числа от 1 до "+n+"? Сколько чисел каждого остатка?","Для подсчёта удобно составить таблицу: сколько подмножеств даёт каждый остаток суммы, добавляя числа по одному."],
+    sol:["Идём по числам 1…n и храним, сколько подмножеств даёт каждый остаток суммы (динамика по остаткам).",`После всех чисел число подмножеств с остатком 0 (без пустого) равно ${c}.`],
+    chk:()=>{ let q=0; for(let mask=1;mask<(1<<n);mask++){ let s=0; for(let i=0;i<n;i++) if(mask>>i&1) s+=i+1; if(s%m===0) q++; } return q; }};
+});
+
+L(3,"l3_guess","Двоичный поиск",(r)=>{
+  const N=r.pick([10,20,50,100,200,500,1000,5000,10000,100000,1000000]);
+  let k=0; while((1<<k)<N) k++;
+  return {prompt:`Задумано целое число от 1 до ${N}. Угадывающий задаёт вопросы, на которые можно ответить только «да» или «нет». Какое наименьшее число вопросов гарантированно позволяет определить число?`,ans:k,
+    hints:["Один вопрос может разделить множество возможных чисел на две части. Как сделать это наиболее выгодно?","После k вопросов остаётся не более N / 2^k вариантов. Когда останется один?"],
+    sol:["Каждый вопрос уменьшает число вариантов не более чем вдвое: после k вопросов различимы не более 2^k чисел.",`Наименьшее k с 2^k ≥ ${N}: k = ${k}.`],
+    chk:()=>{ let q=0,x=N; while(x>1){ x=Math.ceil(x/2); q++; } return q; }};
+});
+
+L(3,"l3_unique_digits","Перебор",(r)=>{
+  const mode=r.int(0,2), kk=r.pick([2,3,4,5]), dd=r.pick([9,6,4,11]); let c=0; const ok=n=>{ const s=String(n); return new Set(s).size===s.length; };
+  if(mode===0){ for(let n=1000;n<=9999;n++) if(ok(n)&&(+String(n)[0]+ +String(n)[3])%kk===0) c++; return {prompt:`Сколько существует четырёхзначных чисел с различными цифрами, у которых сумма первой и последней цифр делится на ${kk}?`,ans:c,
+    hints:["Какие значения может принимать сумма двух различных цифр и какие из них кратны "+kk+"? Разберите случаи по значению суммы.","Считайте по порядку: сначала крайние цифры, затем две средние из оставшихся."],
+    sol:["Перебираем пары крайних цифр (первая не нуль) с нужной суммой, затем выбираем две средние цифры из оставшихся без повторов.",`Всего ${c}.`],
+    chk:()=>{ let q=0; for(let n=1000;n<=9999;n++){ const d=String(n).split("").map(Number); if(new Set(d).size===4&&(d[0]+d[3])%kk===0) q++; } return q; }}; }
+  if(mode===1){ for(let n=100;n<=999;n++) if(ok(n)&&n%dd===0) c++; return {prompt:`Сколько существует трёхзначных чисел с различными цифрами, которые делятся на ${dd}?`,ans:c,
+    hints:["Какой признак делимости на "+dd+" можно использовать? Или переберите числа по порядку, отсекая те, у которых цифры повторяются.","Считайте отдельно по цифре сотен, следя, чтобы цифры не повторялись."],
+    sol:["Перебираем числа, кратные "+dd+", и оставляем те, у которых все три цифры различны.",`Всего ${c}.`],
+    chk:()=>{ let q=0; for(let n=100;n<=999;n++){ const d=String(n).split("").map(Number); if(new Set(d).size===3&&n%dd===0) q++; } return q; }}; }
+  for(let n=1000;n<=9999;n++) if(ok(n)&&String(n)[0]<String(n)[1]&&String(n)[2]<String(n)[3]) c++;
+  return {prompt:`Сколько существует четырёхзначных чисел с различными цифрами, в которых первая цифра меньше второй, а третья меньше четвёртой?`,ans:c,
+    hints:["Сколько способов выбрать пару различных цифр для первой пары (по возрастанию)? Для второй?","Пары не должны пересекаться по цифрам, а в первой паре цифра не нуль."],
+    sol:["Выбираем 4 различные цифры и разбиваем их на пары — меньшая цифра в паре идёт первой. Следим за ведущим нулём.",`Всего ${c}.`],
+    chk:()=>{ let q=0; for(let n=1000;n<=9999;n++){ const d=String(n).split("").map(Number); if(new Set(d).size===4&&d[0]<d[1]&&d[2]<d[3]) q++; } return q; }};
+});
+
+L(3,"l3_ladder","Рекуррентный подсчёт",(r)=>{
+  const n=r.int(10,18);
+  let c=0; const rec=(rem,last)=>{ if(rem===0){ c++; return; } for(const s of [1,2,3]) if(s<=rem&&s!==last) rec(rem-s,s); }; rec(n,0);
+  return {prompt:`Ученик поднимается по лестнице из ${n} ступенек, за один шаг преодолевая 1, 2 или 3 ступеньки, но два одинаковых по длине шага подряд делать нельзя. Сколькими способами он может подняться?`,ans:c,
+    hints:["Пусть f(k, s) — число способов подняться на k ступенек, если последний шаг был длины s. Как выразить f через меньшие значения?","Разбейте по длине последнего шага и следите, чтобы он отличался от предыдущего."],
+    sol:["Составляем таблицу по числу оставшихся ступенек и длине последнего шага.",`Всего ${c} способов.`],
+    chk:()=>{ const memo=new Map(); const f=(rem,last)=>{ if(rem===0) return 1; const k=rem*10+last; if(memo.has(k)) return memo.get(k); let t=0; for(const s of [1,2,3]) if(s<=rem&&s!==last) t+=f(rem-s,s); memo.set(k,t); return t; }; return f(n,0); }};
+});
+
+L(3,"l3_schedule","Календарь и циклы",(r)=>{
+  const a=r.int(3,9), b=r.int(a+1,12), days=r.pick([60,90,100,120,180,200,300,365]);
+  const g=lcm(a,b); let c=0; for(let d=1;d<=days;d++) if(d%a===0&&d%b===0) c++; if(c<2) return null;
+  return {prompt:`Один студент ходит в бассейн каждые ${a} ${pl(a,"день","дня","дней")}, другой — каждые ${b} ${pl(b,"день","дня","дней")}. Сегодня (день 0) они встретились. Сколько раз они встретятся в бассейне в ближайшие ${days} ${pl(days,"день","дня","дней")} (дни 1, 2, …, ${days})?`,ans:c,
+    hints:["Через сколько дней они встретятся в первый раз после сегодняшнего?","Они встречаются через каждые НОК(a, b) дней."],
+    sol:[`Встречаются, когда номер дня делится и на ${a}, и на ${b}, то есть на ${g}.`,`Среди 1…${days} таких дней ${Math.floor(days/g)}.`],
+    chk:()=>{ let q=0; for(let d=1;d<=days;d++) if(d%a===0&&d%b===0) q++; return q; }};
+});
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ===== Логика, ступень 4 ===== */
+(function(G){
+"use strict";
+const {MN,pl,C,fact,gcd,lcm,perms,bfs,bfsPath,L}=G.__LG;
+
+/* --- логическая таблица (3 признака, 4 дома): однозначное решение, ответ — число из цифр --- */
+L(4,"l4_grid","Логическая таблица",(r)=>{
+  const P=4; const people=r.shuffle(["Асан","Берик","Данияр","Алия","Мадина","Руслан"]).slice(0,P);
+  const petsAll=["кошка","собака","попугай","хомяк","черепаха"]; const sportsAll=["футбол","шахматы","плавание","теннис","борьба"];
+  const pets=r.shuffle(petsAll).slice(0,P), sports=r.shuffle(sportsAll).slice(0,P);
+  // решение: позиция человека -> питомец, спорт (дома 1..P в ряд)
+  const truthPet=r.shuffle([0,1,2,3]), truthSp=r.shuffle([0,1,2,3]); // i-й дом: питомец truthPet[i], спорт truthSp[i]
+  const people_at=i=>people[i]; // порядок домов фиксирован: человек i живёт в доме i? нет — перемешаем людей
+  const order=r.shuffle([0,1,2,3]); // дом i -> человек order[i]
+  // переменные: для каждого признака — перестановка размера P, значение = номер дома
+  const clauses=[]; const posP=Array(P), posS=Array(P), posH=Array(P); for(let h=0;h<P;h++){ posH[order[h]]=h; posP[truthPet[h]]=h; posS[truthSp[h]]=h; }
+  const mk=()=>{ const t=r.int(0,5), a=r.int(0,P-1), b=r.int(0,P-1), c=r.int(0,P-1), d=r.int(0,P-1);
+    if(t===0) return {txt:`${people[a]} держит животное «${pets[b]}»`,eval:(H,Pe,S)=>H[a]===Pe[b],ok:posH[a]===posP[b]};
+    if(t===1) return {txt:`тот, кто занимается видом спорта «${sports[a]}», держит животное «${pets[b]}»`,eval:(H,Pe,S)=>S[a]===Pe[b],ok:posS[a]===posP[b]};
+    if(t===2) return {txt:`${people[a]} занимается видом спорта «${sports[b]}»`,eval:(H,Pe,S)=>H[a]===S[b],ok:posH[a]===posS[b]};
+    if(t===3) return {txt:`дом, где живёт ${people[a]}, стоит левее дома, где держат «${pets[b]}»`,eval:(H,Pe,S)=>H[a]<Pe[b],ok:posH[a]<posP[b]};
+    if(t===4) return {txt:`${people[a]} живёт не в доме №${c+1}`,eval:(H)=>H[a]!==c,ok:posH[a]!==c};
+    return {txt:`дома, где занимаются «${sports[a]}» и где держат «${pets[b]}», стоят рядом`,eval:(H,Pe,S)=>Math.abs(S[a]-Pe[b])===1,ok:Math.abs(posS[a]-posP[b])===1}; };
+  const PM=perms([0,1,2,3]); // пространство решений: H, Pe, S — позиции
+  let sols=null; const chosen=[]; let alive=null;
+  for(let g=0;g<1500;g++){ const c=mk(); if(!c.ok) continue; if(chosen.some(x=>x.txt===c.txt)) continue; chosen.push(c); if(chosen.length>=3&&chosen.length%1===0){ let cnt=0; let found=null; outer:for(const H of PM) for(const Pe of PM) for(const S of PM){ if(chosen.every(x=>x.eval(H,Pe,S))){ cnt++; if(cnt>1) break outer; found=[H,Pe,S]; } } if(cnt===1){ sols=found; break; } if(cnt===0){ chosen.pop(); } } if(chosen.length>12) break; }
+  if(!sols) return null; const [H,Pe,S]=sols;
+  // вопрос: в каком доме живёт тот, кто держит ..., цифрами подряд для 4 людей — слишком; спросим про номер дома и спорт
+  const who=r.int(0,3); const answer=H[who]+1; // номер дома выбранного человека
+  const code=""+(Pe[0]+1)+(Pe[1]+1)+(Pe[2]+1)+(Pe[3]+1);
+  return {prompt:`В ряд стоят четыре дома (слева направо №1–4). В них живут ${people.join(", ")}. Известно, что у каждого своё животное (${pets.join(", ")}) и свой вид спорта (${sports.join(", ")}). Условия:\n`+chosen.map((c,i)=>`${i+1}) ${c.txt};`).join("\n")+`\nЗапишите подряд четыре цифры: номера домов, в которых держат «${pets[0]}», «${pets[1]}», «${pets[2]}», «${pets[3]}» (в таком порядке).`,ans:+code,
+    hints:["Составьте таблицу «дом — человек — животное — спорт» и отмечайте в ней все прямые следствия условий.","Начните с самых жёстких условий (точное совпадение признаков или «не в доме №k»), затем переберите оставшиеся варианты."],
+    sol:["Условия выбраны так, что решение единственное (проверено полным перебором всех 13 824 расстановок).","Заполняем таблицу по условиям и исключением невозможных вариантов, получаем расположение животных по домам.",`Ответ: ${code}.`],
+    chk:()=>{ let cnt=0,res=null; for(const Hh of PM) for(const Pp of PM) for(const Ss of PM){ if(chosen.every(x=>x.eval(Hh,Pp,Ss))){ cnt++; res=""+(Pp[0]+1)+(Pp[1]+1)+(Pp[2]+1)+(Pp[3]+1); } } return cnt===1?+res:NaN; }};
+});
+
+L(4,"l4_noPair","Оценка + пример",(r)=>{
+  const N=r.int(12,18), S=r.int(N+1,N+5);
+  let best=0; const bits=N; for(let m=0;m<(1<<bits);m++){ let ok=true; for(let a=1;a<=N&&ok;a++) if((m>>(a-1))&1){ const b=S-a; if(b>a&&b<=N&&((m>>(b-1))&1)) ok=false; if(b===a&&false) ok=false; } if(ok){ let c=0; for(let i=0;i<bits;i++) if(m>>i&1) c++; if(c>best) best=c; } }
+  return {prompt:`Из чисел от 1 до ${N} выбирают как можно больше так, чтобы никакие два различных выбранных числа не давали в сумме ${S}. Сколько чисел можно выбрать самое большее?`,ans:best,
+    hints:["Разбейте числа на пары, дающие в сумме "+S+". Какие числа остаются без пары?","Из каждой пары можно взять не более одного числа, а числа без пары можно брать все."],
+    sol:[`Пары с суммой ${S}: ${Array.from({length:Math.floor((S-1)/2)},(_,i)=>i+1).filter(a=>S-a<=N&&S-a>a).map(a=>`(${a}, ${S-a})`).join(", ")}.`,`Из каждой пары берём одно число, остальные числа (без пары) — все. Максимум ${best}.`],
+    chk:()=>{ let b=0; for(let m=0;m<(1<<N);m++){ let ok=true; for(let a=1;a<=N&&ok;a++) for(let c=a+1;c<=N&&ok;c++) if((m>>(a-1)&1)&&(m>>(c-1)&1)&&a+c===S) ok=false; if(ok){ let k=0; for(let i=0;i<N;i++) if(m>>i&1) k++; b=Math.max(b,k); } } return b; }};
+});
+
+L(4,"l4_noap","Оценка + пример",(r)=>{
+  const N=r.int(9,14);
+  let best=0; for(let m=0;m<(1<<N);m++){ let ok=true; for(let a=1;a<=N&&ok;a++) if(m>>(a-1)&1) for(let d=1;a+2*d<=N&&ok;d++) if((m>>(a+d-1)&1)&&(m>>(a+2*d-1)&1)) ok=false; if(ok){ let c=0; for(let i=0;i<N;i++) if(m>>i&1) c++; best=Math.max(best,c); } }
+  return {prompt:`Из чисел 1, 2, …, ${N} нужно выбрать как можно больше так, чтобы среди выбранных не нашлось трёх чисел, образующих арифметическую прогрессию (b − a = c − b для a < b < c). Сколько чисел можно выбрать самое большее?`,ans:best,
+    hints:["Попробуйте жадно: берите числа по порядку, пропуская те, что создают прогрессию. Получается ли максимум?","Рассмотрите набор, где пропущены числа так, что три подряд идущих и «через одно» не появляются. Затем докажите оценку перебором."],
+    sol:[`Пример набора из ${best} чисел без трёх в прогрессии: ${(()=>{ for(let m=0;m<(1<<N);m++){ let ok=true; for(let a=1;a<=N&&ok;a++) for(let c=a+2;c<=N&&ok;c+=2){ const mid=(a+c)/2; if((m>>(a-1)&1)&&(m>>(mid-1)&1)&&(m>>(c-1)&1)) ok=false; } if(ok){ let k=0; for(let i=0;i<N;i++) if(m>>i&1) k++; if(k===best){ return Array.from({length:N},(_,i)=>i+1).filter(i=>m>>(i-1)&1).join(", "); } } } return ""; })()}.`,`Что больше нельзя, доказывается перебором: любые ${best+1} чисел из 1…${N} содержат тройку в прогрессии. Ответ ${best}.`],
+    chk:()=>{ let b=0; for(let m=0;m<(1<<N);m++){ let ok=true; for(let a=1;a<=N&&ok;a++) for(let c=a+2;c<=N&&ok;c+=2){ const mid=(a+c)/2; if((m>>(a-1)&1)&&(m>>(mid-1)&1)&&(m>>(c-1)&1)) ok=false; } if(ok){ let k=0; for(let i=0;i<N;i++) if(m>>i&1) k++; b=Math.max(b,k); } } return b; }};
+});
+
+L(4,"l4_triangle_free","Графы",(r)=>{
+  const n=r.pick([5,6,7]); const forb=r.pick(["triangle","triangle","c4"]);
+  const E=[]; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) E.push([i,j]);
+  const bad=(adj)=>{ if(forb==="triangle"){ for(let a=0;a<n;a++) for(let b=a+1;b<n;b++) if(adj[a][b]) for(let c=b+1;c<n;c++) if(adj[b][c]&&adj[a][c]) return true; return false; }
+    for(let a=0;a<n;a++) for(let b=a+1;b<n;b++){ let common=0; for(let c=0;c<n;c++) if(c!==a&&c!==b&&adj[a][c]&&adj[b][c]) common++; if(common>=2) return true; } return false; };
+  let best=0; const adj=Array.from({length:n},()=>Array(n).fill(false)); let nodes=0;
+  const rec=(idx,cnt)=>{ nodes++; if(cnt+(E.length-idx)<=best) return; if(idx===E.length){ best=Math.max(best,cnt); return; } const [a,b]=E[idx]; adj[a][b]=adj[b][a]=true; if(!bad(adj)) rec(idx+1,cnt+1); adj[a][b]=adj[b][a]=false; rec(idx+1,cnt); };
+  rec(0,0);
+  const txt=forb==="triangle"?"ни одного «треугольника» из трёх попарно знакомых людей":"ни одного «четырёхугольника» из четырёх людей A, B, C, D, где A знаком с B, B с C, C с D и D с A";
+  return {prompt:`В компании ${n} человек. Какое наибольшее число пар знакомых может быть в компании, если среди них нет ${txt}? (Знакомство взаимно.)`,ans:best,
+    hints:["Попробуйте построить пример: разделите людей на две группы и сделайте знакомыми только людей из разных групп.","Для оценки: если есть пара знакомых, что можно сказать о количестве знакомых у них двоих вместе?"],
+    sol:forb==="triangle"?["Пример: две группы a и b человек, знакомы все из разных групп: ab пар и треугольников нет.","Оценка (теорема Мантеля): рёбер не больше ⌊n²/4⌋. Для n="+n+": "+best+"."]:["Для запрета четырёхугольника граф строится с ограничением: любые два человека имеют не более одного общего знакомого.",`Максимум найден перебором: ${best}.`],
+    chk:()=>{ let b2=0; const ad=Array.from({length:n},()=>Array(n).fill(false)); const rr=(idx,cnt)=>{ if(cnt+(E.length-idx)<=b2) return; if(idx===E.length){ b2=Math.max(b2,cnt); return; } const [a,b]=E[idx]; ad[a][b]=ad[b][a]=true; if(!bad(ad)) rr(idx+1,cnt+1); ad[a][b]=ad[b][a]=false; rr(idx+1,cnt); }; rr(0,0); return b2; }};
+});
+
+L(4,"l4_wythoff","Игры",(r)=>{
+  const a=r.int(3,9), b=r.int(a,a+7);
+  const M=20; const memo=new Map(); const win=(x,y)=>{ const k=x*64+y; if(memo.has(k)) return memo.get(k); let w=false; for(let t=1;t<=x&&!w;t++) if(!win(x-t,y)) w=true; for(let t=1;t<=y&&!w;t++) if(!win(x,y-t)) w=true; for(let t=1;t<=Math.min(x,y)&&!w;t++) if(!win(x-t,y-t)) w=true; memo.set(k,w); return w; };
+  if(!win(a,b)) return null; let cnt=0; for(let t=1;t<=a;t++) if(!win(a-t,b)) cnt++; for(let t=1;t<=b;t++) if(!win(a,b-t)) cnt++; for(let t=1;t<=Math.min(a,b);t++) if(!win(a-t,b-t)) cnt++;
+  if(cnt<2) return null;
+  return {prompt:`Есть две кучки камней: в одной ${a}, в другой ${b}. За ход разрешается либо взять любое ненулевое число камней из одной кучки, либо взять поровну камней из обеих кучек (по одинаковому ненулевому числу). Выигрывает тот, кто берёт последний камень. Сколько существует выигрышных первых ходов для игрока, который ходит первым? (Два хода различаются, если после них получаются разные позиции или берутся камни из разных кучек.)`,ans:cnt,
+    hints:["Найдите несколько самых малых проигрышных позиций (x, y): (0,0), (1,2), (3,5), (4,7), …","Выигрышный ход — ход в проигрышную позицию. Перечислите все позиции, достижимые за один ход, и посчитайте проигрышные среди них."],
+    sol:["Строим таблицу проигрышных позиций: позиция проигрышна, если из неё нельзя попасть ни в одну проигрышную.",`Из (${a}, ${b}) достижимых проигрышных позиций: ${cnt}.`],
+    chk:()=>{ const m2=new Map(); const w2=(x,y)=>{ if(x>y){ const t=x; x=y; y=t; } const k=x+","+y; if(m2.has(k)) return m2.get(k); let w=false; for(let t=1;t<=x&&!w;t++) if(!w2(x-t,y)) w=true; for(let t=1;t<=y&&!w;t++) if(!w2(x,y-t)) w=true; for(let t=1;t<=Math.min(x,y)&&!w;t++) if(!w2(x-t,y-t)) w=true; m2.set(k,w); return w; }; const set=new Set(); for(let t=1;t<=a;t++) if(!w2(a-t,b)) set.add("A"+t); for(let t=1;t<=b;t++) if(!w2(a,b-t)) set.add("B"+t); for(let t=1;t<=Math.min(a,b);t++) if(!w2(a-t,b-t)) set.add("C"+t); return set.size; }};
+});
+
+L(4,"l4_nim3","Игры",(r)=>{
+  const a=r.int(2,8), b=r.int(2,8), c=r.int(2,8); const x=a^b^c; if(x===0) return null;
+  let cnt=0; [[a,0],[b,1],[c,2]].forEach(([p])=>{ if((p^x)<p) cnt++; }); if(cnt<2) return null;
+  return {prompt:`Три кучки камней содержат ${a}, ${b} и ${c} камней. За ход можно взять любое ненулевое число камней из одной кучки. Выигрывает тот, кто берёт последний камень. Сколько существует выигрышных первых ходов для игрока, который ходит первым (ходы считаются различными, если берётся разное число камней или из разных кучек)?`,ans:cnt,
+    hints:["Запишите числа камней в двоичной системе и сложите «без переноса» (побитовое исключающее ИЛИ). Какие позиции проигрышные?","Проигрышна позиция, в которой «сумма без переноса» равна нулю. Сколько ходов её достигает?"],
+    sol:["Позиция проигрышна для ходящего ровно тогда, когда побитовое XOR размеров кучек равно 0.",`XOR = ${x}. Выигрышный ход в кучке p возможен, если p XOR ${x} < p: таких кучек ${cnt}.`],
+    chk:()=>{ const memo=new Map(); const win=(p)=>{ const s=p.slice().sort((u,v)=>u-v).join(); if(memo.has(s)) return memo.get(s); let w=false; for(let i=0;i<3&&!w;i++) for(let t=1;t<=p[i]&&!w;t++){ const q=p.slice(); q[i]-=t; if(!win(q)) w=true; } memo.set(s,w); return w; }; let q=0; const arr=[a,b,c]; for(let i=0;i<3;i++) for(let t=1;t<=arr[i];t++){ const p=arr.slice(); p[i]-=t; if(!win(p)) q++; } return q; }};
+});
+
+L(4,"l4_bridge5","Переправа",(r)=>{
+  const t=r.shuffle([1,2,3,4,5,6,7,8,9,10,12,15]).slice(0,5).sort((x,y)=>x-y);
+  const n=5, full=(1<<n)-1; const key=(m,s)=>m*2+s; const dist=new Map(); dist.set(key(full,0),0); const pq=[[0,full,0]]; let best=-1;
+  while(pq.length){ pq.sort((x,y)=>x[0]-y[0]); const [d,m,s]=pq.shift(); if(dist.get(key(m,s))<d) continue; if(m===0){ best=d; break; }
+    if(s===0){ for(let i=0;i<n;i++) if(m>>i&1) for(let j=i;j<n;j++) if(m>>j&1){ const nm=m&~(1<<i)&~(1<<j); const nd=d+Math.max(t[i],t[j]); const k=key(nm,1); if(!dist.has(k)||dist.get(k)>nd){ dist.set(k,nd); pq.push([nd,nm,1]); } } }
+    else { for(let i=0;i<n;i++) if(!(m>>i&1)){ const nm=m|(1<<i); const nd=d+t[i]; const k=key(nm,0); if(!dist.has(k)||dist.get(k)>nd){ dist.set(k,nd); pq.push([nd,nm,0]); } } } }
+  return {prompt:`Пятеро путников должны ночью перейти мост с одним фонариком. По мосту одновременно идут не более двух человек, скорость пары — скорость более медленного. Времена перехода: ${t.join(", ")} мин. Какое наименьшее время нужно, чтобы все оказались на другом берегу?`,ans:best,
+    hints:["Фонарик нужно возвращать каждый раз. Какую пару выгодно отправлять вместе: двух медленных или быстрого с медленным?","Сведите задачу к уменьшению числа путников: как за 4 мин. пары самых медленных «отправить» и вернуть фонарик двумя самыми быстрыми?"],
+    sol:["Двух самых медленных отправляют вместе, пока двое самых быстрых «обслуживают» фонарик: стоимость переправы пары самых медленных — a + 2b + d.","Либо самый быстрый возит по одному: стоимость 2a + c. Для пяти путников шаг за шагом выбирают более дешёвый вариант (динамика).",`Наименьшее время: ${best} мин.`],
+    chk:()=>{ const f=(k)=>{ if(k===1) return t[0]; if(k===2) return t[1]; if(k===3) return t[0]+t[1]+t[2]; return Math.min(f(k-1)+t[0]+t[k-1], f(k-2)+t[0]+2*t[1]+t[k-1]); }; return f(5); }};
+});
+
+L(4,"l4_lightsout","Минимум ходов",(r)=>{
+  const [m,n]=r.pick([[2,3],[3,3],[2,4],[3,4],[2,2]]); const N=m*n;
+  const press=[]; for(let i=0;i<m;i++) for(let j=0;j<n;j++){ let mask=0; [[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{ const x=i+a,y=j+b; if(x>=0&&x<m&&y>=0&&y<n) mask|=1<<(x*n+y); }); press.push(mask); }
+  const goal=0; const start=(1<<N)-1; const d=bfs(start,s=>press.map(p=>s^p),s=>s===goal,N+2);
+  if(d<2) return null;
+  return {prompt:`На клетчатой доске ${m}×${n} в каждой клетке лежит лампочка, все они горят. При нажатии на клетку лампочка в ней и в соседних по стороне клетках меняют состояние на противоположное (горит ↔ не горит). Какое наименьшее число нажатий потребуется, чтобы погасить все лампочки?`,ans:d,
+    hints:["Нажатие клетки дважды ничего не меняет. Значит, каждую клетку нужно нажимать 0 или 1 раз. Сколько всего вариантов?","Порядок нажатий не важен. Составьте систему: каждая лампочка должна поменять состояние нечётное число раз."],
+    sol:["Порядок нажатий не важен, и каждую клетку нужно нажимать не более одного раза: достаточно перебрать подмножества клеток (всего 2^"+N+").",`Пример кратчайшего решения (нажатые клетки, строка-столбец): ${(()=>{ for(let mk2=0;mk2<(1<<N);mk2++){ let st=start,cnt=0; for(let k=0;k<N;k++) if(mk2>>k&1){ st^=press[k]; cnt++; } if(st===0&&cnt===d){ return Array.from({length:N},(_,k)=>k).filter(k=>mk2>>k&1).map(k=>(Math.floor(k/n)+1)+"-"+(k%n+1)).join(", "); } } return ""; })()}. Это ${d} ${pl(d,"нажатие","нажатия","нажатий")}, меньше нельзя.`],
+    chk:()=>{ let b=99; for(let mk=0;mk<(1<<N);mk++){ let st=start; let cnt=0; for(let k=0;k<N;k++) if(mk>>k&1){ st^=press[k]; cnt++; } if(st===0&&cnt<b) b=cnt; } return b===99?NaN:b; }};
+});
+
+L(4,"l4_knights","Максимум",(r)=>{
+  const [m,n]=r.pick([[3,3],[3,4],[3,5],[4,4],[4,5],[3,6],[2,6],[5,4]]);
+  const cells=[]; for(let i=0;i<m;i++) for(let j=0;j<n;j++) cells.push([i,j]);
+  const hit=(a,b)=>{ const dx=Math.abs(a[0]-b[0]), dy=Math.abs(a[1]-b[1]); return (dx===1&&dy===2)||(dx===2&&dy===1); };
+  let best=0; const rec=(idx,ch)=>{ if(ch.length+(cells.length-idx)<=best) return; if(idx===cells.length){ best=Math.max(best,ch.length); return; } if(ch.every(c=>!hit(c,cells[idx]))) rec(idx+1,ch.concat([cells[idx]])); rec(idx+1,ch); }; rec(0,[]);
+  return {prompt:`Какое наибольшее число шахматных коней можно расставить на доске ${m}×${n} клеток так, чтобы никакие два коня не били друг друга?`,ans:best,
+    hints:["Конь всегда ходит на клетку другого цвета. Что это даёт для расстановки?","Попробуйте поставить коней на все клетки одного цвета. Можно ли получить больше, чем половина клеток?"],
+    sol:["Конь всегда переходит на клетку другого цвета, поэтому кони на клетках одного цвета друг друга не бьют; это даёт оценку снизу: "+Math.ceil(m*n/2)+" клеток одного цвета.",`Точный максимум для доски ${m}×${n} (оценка и пример проверены перебором): ${best}.`],
+    chk:()=>{ let b2=0; const rr=(idx,ch)=>{ if(ch.length+(cells.length-idx)<=b2) return; if(idx===cells.length){ b2=Math.max(b2,ch.length); return; } if(ch.every(c=>!hit(c,cells[idx]))) rr(idx+1,ch.concat([cells[idx]])); rr(idx+1,ch); }; rr(0,[]); return b2; }};
+});
+
+L(4,"l4_queens","Расстановки",(r)=>{
+  const n=r.pick([5,6,7,8]); let c=0; const cols=[],d1=[],d2=[]; const rec=(row)=>{ if(row===n){ c++; return; } for(let col=0;col<n;col++){ if(cols[col]||d1[row+col]||d2[row-col+n]) continue; cols[col]=d1[row+col]=d2[row-col+n]=true; rec(row+1); cols[col]=d1[row+col]=d2[row-col+n]=false; } }; rec(0);
+  return {prompt:`Сколькими способами можно расставить ${n} ферзей на доске ${n}×${n} так, чтобы никакие два не били друг друга? (Ферзь бьёт по вертикали, горизонтали и диагоналям. Расстановки, получаемые поворотом или отражением, считайте разными.)`,ans:c,
+    hints:["В каждой строке стоит ровно один ферзь. Расставляйте по строкам, отсекая запрещённые клетки.","Следите за столбцами и обеими диагоналями (по сумме и по разности координат)."],
+    sol:["Перебор с возвратом по строкам: в каждой строке пробуем столбцы, не атакуемые уже стоящими ферзями.",`Например, одна из расстановок (номер столбца ферзя в строках 1…${n}): ${(()=>{ const pos=[]; let found=null; const go=(row)=>{ if(found) return; if(row===n){ found=pos.slice(); return; } for(let col=0;col<n;col++){ let ok=true; for(let r2=0;r2<row;r2++){ const c2=pos[r2]; if(c2===col||Math.abs(c2-col)===row-r2){ ok=false; break; } } if(ok){ pos[row]=col; go(row+1); } } }; go(0); return found.map(x=>x+1).join(", "); })()}.`,`Всего расстановок: ${c}.`],
+    chk:()=>{ let q=0; const place=(row,pos)=>{ if(row===n){ q++; return; } for(let col=0;col<n;col++){ let ok=true; for(let r2=0;r2<row;r2++){ const c2=pos[r2]; if(c2===col||Math.abs(c2-col)===row-r2){ ok=false; break; } } if(ok){ pos[row]=col; place(row+1,pos); } } }; place(0,[]); return q; }};
+});
+
+L(4,"l4_bin","Рекуррентный подсчёт",(r)=>{
+  const n=r.int(10,15), k=r.pick([2,3]); // без k одинаковых подряд
+  const f=(len,last,run)=>{ if(len===0) return 1; let t=0; for(const b of [0,1]){ const nr=(b===last)?run+1:1; if(nr<=k) t+=f(len-1,b,nr); } return t; };
+  const ans=f(n,-1,0);
+  return {prompt:`Сколько существует последовательностей из ${n} цифр, каждая из которых равна 0 или 1, в которых нет ${k+1} одинаковых цифр подряд?`,ans,
+    hints:["Пусть a(n) — число таких последовательностей длины n. Как можно выразить a(n) через предыдущие значения, зная, на сколько одинаковых цифр оканчивается последовательность?","Разберите по числу одинаковых цифр в конце: 1, 2"+(k===3?" или 3":"")+"."],
+    sol:["Любая допустимая последовательность оканчивается блоком из 1"+(k===2?" или 2":", 2 или 3")+" одинаковых цифр, перед которым стоит блок другой цифры.","Получается рекуррентное соотношение типа a(n) = a(n−1) + a(n−2)"+(k===3?" + a(n−3)":"")+".",`Для n=${n}: ${ans}.`],
+    chk:()=>{ let c=0; const total=1<<n; for(let m=0;m<total;m++){ let ok=true,run=1; for(let i=1;i<n&&ok;i++){ if(((m>>i)&1)===((m>>(i-1))&1)){ run++; if(run>k) ok=false; } else run=1; } if(ok) c++; } return c; }};
+});
+
+L(4,"l4_shade","Оценка + пример",(r)=>{
+  const [m,n]=r.pick([[3,3],[3,4],[4,4],[3,5],[2,6],[2,7]]);
+  const N=m*n; let best=0; for(let mask=0;mask<(1<<N);mask++){ let ok=true; for(let i=0;i+1<m&&ok;i++) for(let j=0;j+1<n&&ok;j++){ let c=0; [[0,0],[1,0],[0,1],[1,1]].forEach(([a,b])=>{ if(mask>>((i+a)*n+(j+b))&1) c++; }); if(c>2) ok=false; } if(ok){ let c=0; for(let i=0;i<N;i++) if(mask>>i&1) c++; best=Math.max(best,c); } }
+  return {prompt:`Какое наибольшее число клеток доски ${m}×${n} можно закрасить так, чтобы в каждом квадрате 2×2 было закрашено не более двух клеток?`,ans:best,
+    hints:["Попробуйте закрасить клетки через одну (шахматная раскраска) или целые строки через одну. Сколько получится?","Для оценки разбейте доску на непересекающиеся квадраты 2×2 и учтите остаток."],
+    sol:["Оценка: в каждом непересекающемся квадрате 2×2 закрашено не более 2 клеток; оставшиеся полоски дают добавочные клетки.",`Пример и оценка совпадают (проверено перебором всех закрасок): ${best}.`],
+    chk:()=>{ let b=0; for(let mask=0;mask<(1<<N);mask++){ let ok=true; for(let i=0;i+1<m&&ok;i++) for(let j=0;j+1<n&&ok;j++){ const c=((mask>>(i*n+j))&1)+((mask>>(i*n+j+1))&1)+((mask>>((i+1)*n+j))&1)+((mask>>((i+1)*n+j+1))&1); if(c>2) ok=false; } if(ok){ let c=0; for(let i=0;i<N;i++) if(mask>>i&1) c++; if(c>b) b=c; } } return b; }};
+});
+
+L(4,"l4_cover","Оценка + пример",(r)=>{
+  const n=r.pick([4,5,6]);
+  const cells=[]; for(let i=0;i<n;i++) for(let j=0;j<n;j++) cells.push([i,j]);
+  const attacks=(q,c)=>q[0]===c[0]||q[1]===c[1]||Math.abs(q[0]-c[0])===Math.abs(q[1]-c[1]);
+  let found=0; for(let k=1;k<=4&&!found;k++){ const rec=(start,ch)=>{ if(found) return; if(ch.length===k){ if(cells.every(c=>ch.some(q=>attacks(q,c)))) found=k; return; } for(let t=start;t<cells.length;t++) rec(t+1,ch.concat([cells[t]])); }; rec(0,[]); }
+  if(found<2) return null;
+  return {prompt:`Какое наименьшее число ферзей нужно поставить на доску ${n}×${n}, чтобы каждая клетка доски была занята ферзём или находилась под боем хотя бы одного ферзя? Ферзи друг другу не мешают бить через клетки; клетка, в которой стоит ферзь, считается покрытой.`,ans:found,
+    hints:["Один ферзь покрывает не более, чем клетки своей строки, столбца и диагоналей. Хватит ли одного? Двух?","Попробуйте поставить ферзей так, чтобы их линии боя пересекались в «нужных» местах."],
+    sol:["Нижняя оценка: сколько клеток может покрыть один ферзь? Сравните с общим числом клеток доски.",`Найдено расположение ${found} ферзей, покрывающее все клетки, и перебором доказано, что меньшим числом нельзя: ${found}.`],
+    chk:()=>{ let f2=0; for(let k=1;k<=4&&!f2;k++){ const rr=(start,ch)=>{ if(f2) return; if(ch.length===k){ if(cells.every(c=>ch.some(q=>attacks(q,c)))) f2=k; return; } for(let t=start;t<cells.length;t++) rr(t+1,ch.concat([cells[t]])); }; rr(0,[]); } return f2; }};
+});
+
+L(4,"l4_walks","Графы",(r)=>{
+  const k=r.pick([2,4,6,8]); // замкнутые блуждания по рёбрам куба длины k из вершины в неё же
+  let c=0; const rec=(v,steps)=>{ if(steps===k){ if(v===0) c++; return; } for(let b=0;b<3;b++) rec(v^(1<<b),steps+1); }; rec(0,0);
+  return {prompt:`Муха ползает по рёбрам куба, переходя за один шаг в соседнюю вершину (каждую вершину соединяют с тремя соседними). Сколькими способами она может сделать ${k} шагов и вернуться в начальную вершину? (Можно проходить одни и те же рёбра многократно, пути различаются последовательностью вершин.)`,ans:c,
+    hints:["Вершины куба можно закодировать тройками 0/1, а шаг — изменением одной координаты. Что получится после нескольких шагов?","Чтобы вернуться, каждая координата должна измениться чётное число раз."],
+    sol:["Шаг — переключение одной из 3 координат. Чтобы вернуться, каждую координату нужно переключить чётное число раз.","Считаем количество последовательностей из "+k+" переключений, где каждая из трёх координат встречается чётное число раз.",`Ответ: ${c}.`],
+    chk:()=>{ let q=0; const total=Math.pow(3,k); for(let m=0;m<total;m++){ let x=m, cnt=[0,0,0]; for(let i=0;i<k;i++){ cnt[x%3]++; x=Math.floor(x/3); } if(cnt.every(v=>v%2===0)) q++; } return q; }};
+});
+
+L(4,"l4_minops","Минимум ходов",(r)=>{
+  const ops=r.pick([[["×2",x=>x*2],["+1",x=>x+1]],[["×3",x=>x*3],["+2",x=>x+2]],[["×2",x=>x*2],["+3",x=>x+3]],[["×3",x=>x*3],["−1",x=>x-1]]]);
+  const N=r.int(40,200); const d=bfs(1,s=>ops.map(o=>o[1](s)).filter(v=>v>0&&v<=2*N),s=>s===N,40); if(d<5||d>20) return null;
+  return {prompt:`Из числа 1 нужно получить число ${N}. За один ход разрешается выполнить одно из двух действий с текущим числом: «${ops[0][0]}» или «${ops[1][0]}». За какое наименьшее число ходов это возможно?`,ans:d,
+    hints:["Попробуйте идти с конца: из числа "+N+" двигайтесь к 1, применяя обратные действия.","Обратное к умножению — деление (когда делится нацело). Когда выгодно делить, а когда вычитать?"],
+    sol:[`Идём вперёд поиском в ширину (все числа, достижимые за 1, 2, 3 … хода). Кратчайшая цепочка: ${(()=>{ const p=bfsPath(1,s=>ops.map(o=>o[1](s)).filter(v=>v>0&&v<=2*N),s=>s===N,40); return p.join(" → "); })()}.`,`Наименьшее число ходов: ${d}.`],
+    chk:()=>bfs(1,s=>ops.map(o=>o[1](s)).filter(v=>v>0&&v<=2*N),s=>s===N,40)};
+});
+
+L(4,"l4_digitprod","Перебор",(r)=>{
+  const len=r.pick([3,4,5]), P=r.pick([12,24,36,48,60,72,96,120,144]);
+  let c=0; const lo=Math.pow(10,len-1), hi=Math.pow(10,len)-1; for(let n=lo;n<=hi;n++){ let p=1,t=n; while(t){ p*=t%10; t=Math.floor(t/10); } if(p===P) c++; } if(c<5) return null;
+  return {prompt:`Сколько существует ${len}-значных чисел, произведение цифр которых равно ${P}?`,ans:c,
+    hints:["Разложите "+P+" на простые множители и подумайте, какие цифры (от 1 до 9) могут входить в запись.","Найдите все наборы цифр с произведением "+P+" и для каждого подсчитайте перестановки (с учётом повторов)."],
+    sol:[`Находим все мультимножества из ${len} цифр (1–9) с произведением ${P}.`,`Для каждого считаем число перестановок и складываем: ${c}.`],
+    chk:()=>{ let q=0; for(let n=lo;n<=hi;n++){ const d=String(n).split("").map(Number); if(d.reduce((a,b)=>a*b,1)===P) q++; } return q; }};
+});
+
+L(4,"l4_distinct","Оценка + пример",(r)=>{
+  const N=r.int(30,120);
+  let k=0,s=0; while(s+(k+1)<=N){ k++; s+=k; }
+  return {prompt:`Число ${N} требуется представить в виде суммы как можно большего количества РАЗЛИЧНЫХ натуральных слагаемых. Какое наибольшее количество слагаемых может быть?`,ans:k,
+    hints:["Если слагаемых k и все различны, какой наименьшей может быть их сумма?","Наименьшая сумма k различных натуральных — 1+2+…+k. Должна быть не больше "+N+"."],
+    sol:[`Сумма k различных натуральных чисел не меньше 1+2+…+k = k(k+1)/2. Нужно k(k+1)/2 ≤ ${N}.`,`Наибольшее такое k = ${k}. Пример: 1+2+…+${k} и остаток ${N-k*(k+1)/2} прибавляем к самому большому слагаемому.`],
+    chk:()=>{ let q=0; for(let kk=1;kk<=N;kk++) if(kk*(kk+1)/2<=N) q=kk; return q; }};
+});
+
+L(4,"l4_balls","Распределения",(r)=>{
+  const n=r.int(7,12), k=r.int(3,4), cap=r.int(3,5);
+  let c=0; const rec=(i,rem)=>{ if(i===k){ if(rem===0) c++; return; } for(let x=0;x<=Math.min(cap,rem);x++) rec(i+1,rem-x); }; rec(0,n); if(c<8) return null;
+  return {prompt:`Сколькими способами можно разложить ${n} одинаковых шаров по ${k} различным коробкам, если в каждую коробку помещается не более ${cap} шаров (пустые коробки допускаются)?`,ans:c,
+    hints:["Сначала посчитайте способы без ограничения на вместимость. Затем исключите «плохие» способы, где в какой-то коробке слишком много шаров.","Если в одной коробке уже лежит "+(cap+1)+" шаров, сколько способов разложить остальные?"],
+    sol:["Метод включений и исключений: от общего числа способов вычитаем те, где некоторая коробка переполнена, прибавляем те, где переполнены две, и т. д.",`Ответ: ${c}.`],
+    chk:()=>{ let q=0; const total=Math.pow(cap+1,k); for(let m=0;m<total;m++){ let x=m,s=0; for(let i=0;i<k;i++){ s+=x%(cap+1); x=Math.floor(x/(cap+1)); } if(s===n) q++; } return q; }};
+});
+
+L(4,"l4_minnumber","Перебор по условию",(r)=>{
+  const S=r.int(14,30), k=r.pick([3,4,6,7,9,11,12,15]);
+  let f=-1; for(let n=1;n<=400000&&f<0;n++){ if(n%k) continue; let s=0,t=n; while(t){ s+=t%10; t=Math.floor(t/10); } if(s===S) f=n; }
+  if(f<0||f<100) return null;
+  return {prompt:`Найдите наименьшее натуральное число, сумма цифр которого равна ${S} и которое делится на ${k}.`,ans:f,
+    hints:["Сначала подумайте: сколько цифр нужно, чтобы набрать сумму "+S+"? Чем меньше цифр, тем меньше число.","Сумма цифр "+S+" при наименьшем числе цифр: старайтесь ставить большие цифры вправо. Затем проверяйте делимость на "+k+"."],
+    sol:["Перебираем числа по возрастанию с нужной суммой цифр: сначала с минимальным числом цифр, внутри — по порядку.",`Первое, делящееся на ${k}: ${f}.`],
+    chk:()=>{ for(let n=1;n<=400000;n++){ if(n%k) continue; if(String(n).split("").reduce((a,b)=>a+ +b,0)===S) return n; } return NaN; }};
+});
+
+L(4,"l4_sumsq","Перебор по условию",(r)=>{
+  const N=r.int(30,150);
+  let c=0; for(let a=1;a*a<=N;a++) for(let b=a;a*a+b*b<=N;b++) c++;
+  return {prompt:`Сколько существует пар натуральных чисел (a, b) с a ≤ b, для которых a² + b² ≤ ${N}?`,ans:c,
+    hints:["Зафиксируйте меньшее число a и найдите, сколько значений b ему подходит.","Для каждого a перебирайте b от a вверх, пока a² + b² ≤ "+N+"."],
+    sol:["Перебираем a = 1, 2, … пока 2a² ≤ "+N+".","Для каждого a считаем допустимые b и складываем.",`Всего ${c} пар.`],
+    chk:()=>{ let q=0; for(let a=1;a<=N;a++) for(let b=a;b<=N;b++) if(a*a+b*b<=N) q++; return q; }};
+});
+
+L(4,"l4_coins_fake","Взвешивания",(r)=>{
+  const n=r.pick([4,5,6,7,8,9,10,12,13,14]);
+  // 12 монет: одна фальшивая (легче или тяжелее) за 3 взвешивания; ответ: min число взвешиваний, чтобы найти фальшивую и узнать её тип
+  // информация: 2n исходов (монета × легче/тяжелее) -> 3^k >= 2n; и без эталона последняя добавка: n=3^k-... ограничение (3^k-3)/2
+  let k=0; while((Math.pow(3,k)-3)/2<n) k++;
+  return {prompt:`Среди ${n} внешне одинаковых монет ровно одна фальшивая, но неизвестно, легче она или тяжелее настоящих (настоящие монеты весят одинаково). Какое наименьшее число взвешиваний на чашечных весах без гирь нужно, чтобы гарантированно найти фальшивую монету и узнать, легче она или тяжелее? (Эталонных настоящих монет вне набора нет.)`,ans:k,
+    hints:["Сколько всего исходов: какая монета фальшивая и легче она или тяжелее? Сколько исходов различает одно взвешивание?","Для k взвешиваний можно различить не более 3^k исходов, но первое взвешивание без «эталона» накладывает дополнительное ограничение."],
+    sol:["Исходов 2n, а k взвешиваний различают не более 3^k исходов; кроме того, без эталонных монет решаются только случаи n ≤ (3^k − 3)/2.",`Наименьшее подходящее k: ${k}.`],
+    chk:()=>{ for(let kk=1;kk<=6;kk++) if(n<=(Math.pow(3,kk)-3)/2) return kk; return NaN; }};
+});
+
+L(4,"l4_cutrect","Оценка + пример",(r)=>{
+  const m=r.int(5,9), n=r.int(5,9), a=r.pick([2,3]), b=r.pick([1,2]); // прямоугольники a×b в m×n
+  if(a===b) return null;
+  // максимум упаковки (перебор нетривиален для больших; используем DP по профилю для небольших досок)
+  const W=n, H=m; const shapes=[[a,b],[b,a]];
+  let best=0; const grid=Array.from({length:H},()=>Array(W).fill(0)); let nodes=0, aborted=false;
+  const rec=(pos,cnt)=>{ if(aborted) return; nodes++; if(nodes>3e5){ aborted=true; return; } if(cnt+Math.floor((H*W-pos)/(a*b))<=best) return; if(pos>=H*W){ best=Math.max(best,cnt); return; } const i=Math.floor(pos/W), j=pos%W; if(!grid[i][j]){ for(const [h,w] of shapes){ if(i+h<=H&&j+w<=W){ let ok=true; for(let x=0;x<h&&ok;x++) for(let y=0;y<w&&ok;y++) if(grid[i+x][j+y]) ok=false; if(ok){ for(let x=0;x<h;x++) for(let y=0;y<w;y++) grid[i+x][j+y]=1; rec(pos+1,cnt+1); for(let x=0;x<h;x++) for(let y=0;y<w;y++) grid[i+x][j+y]=0; } } } } rec(pos+1,cnt); };
+  rec(0,0); if(aborted) return null;
+  return {prompt:`Из клетчатой доски ${m}×${n} вырезают как можно больше непересекающихся прямоугольников ${a}×${b} (прямоугольники можно поворачивать, они идут по линиям сетки). Какое наибольшее число прямоугольников удастся вырезать?`,ans:best,
+    hints:["Сколько клеток в одном прямоугольнике и сколько клеток на доске? Какую верхнюю оценку это даёт?","Достигается ли верхняя оценка? Если нет, найдите причину (чаще всего — «неудобные» остатки по краям)."],
+    sol:[`Верхняя оценка по площади: ⌊${m*n}/${a*b}⌋ = ${Math.floor(m*n/(a*b))}.`,`Точный максимум (оценка + явная укладка, подтверждено перебором): ${best}.`],
+    chk:()=>{ let b2=0; const g2=Array.from({length:H},()=>Array(W).fill(0)); const rr=(pos,cnt)=>{ if(pos>=H*W){ b2=Math.max(b2,cnt); return; } if(cnt+Math.floor((H*W-pos)/(a*b))<=b2) return; const i=Math.floor(pos/W), j=pos%W; if(!g2[i][j]){ for(const [h,w] of shapes){ if(i+h<=H&&j+w<=W){ let ok=true; for(let x=0;x<h&&ok;x++) for(let y=0;y<w&&ok;y++) if(g2[i+x][j+y]) ok=false; if(ok){ for(let x=0;x<h;x++) for(let y=0;y<w;y++) g2[i+x][j+y]=1; rr(pos+1,cnt+1); for(let x=0;x<h;x++) for(let y=0;y<w;y++) g2[i+x][j+y]=0; } } } } rr(pos+1,cnt); }; rr(0,0); return b2; }};
+});
+
+L(4,"l4_clock","Закономерность",(r)=>{
+  const a=r.int(2,6), b=r.int(7,12), N=r.pick([100,200,500]);
+  // сколько целых чисел до N представимы как a*x+b*y, x,y>=0 ; ответ кол-во непредставимых
+  if(gcd(a,b)!==1) return null; let c=0; for(let n=1;n<=N;n++){ let ok=false; for(let x=0;a*x<=n&&!ok;x++) if((n-a*x)%b===0) ok=true; if(!ok) c++; } if(c<3) return null;
+  return {prompt:`Монеты бывают только двух достоинств: ${a} и ${b} тенге (каждых сколько угодно). Сколько существует натуральных сумм от 1 до ${N} тенге включительно, которые НЕЛЬЗЯ заплатить без сдачи этими монетами?`,ans:c,
+    hints:["Выпишите суммы, которые можно получить: сначала только монетами "+a+", затем добавьте монеты "+b+".","Начиная с некоторого числа, все суммы становятся достижимыми. Найдите его."],
+    sol:["Для каждой суммы n проверяем, существует ли x ≥ 0 с (n − "+a+"x) делящимся на "+b+" и неотрицательным.",`Недостижимых сумм до ${N}: ${c}.`],
+    chk:()=>{ let q=0; for(let n=1;n<=N;n++){ let ok=false; for(let x=0;x*a<=n;x++) for(let y=0;y*b<=n;y++) if(a*x+b*y===n) ok=true; if(!ok) q++; } return q; }};
+});
+
+L(4,"l4_liars_tab","Рыцари и лжецы",(r)=>{
+  const n=r.pick([5,6,7]); // каждый i говорит "среди остальных ровно k_i лжецов"
+  const ks=Array.from({length:n},()=>r.int(0,n-1));
+  const sols=[]; for(let m=0;m<(1<<n);m++){ let liars=0; for(let i=0;i<n;i++) if(!((m>>i)&1)) liars++; let ok=true; for(let i=0;i<n&&ok;i++){ const kn=(m>>i)&1; const others=liars-(kn?0:1); const truth=(others===ks[i]); if(kn!==(truth?1:0)) ok=false; } if(ok) sols.push(liars); }
+  if(sols.length===0) return null; if(new Set(sols).size!==1) return null; if(sols.length!==1) return null; const ans=sols[0]; if(ans<2) return null;
+  return {prompt:`На острове живут рыцари (всегда говорят правду) и лжецы (всегда лгут). ${n} островитян по очереди сказали, сколько лжецов среди ОСТАЛЬНЫХ ${n-1}: `+ks.map((k,i)=>`${i+1}-й: «${k}»`).join(", ")+`. Сколько среди этих ${n} островитян лжецов?`,ans,
+    hints:["Пусть всего среди "+n+" островитян L лжецов. Что говорит о L утверждение рыцаря? А лжеца?","Для рыцаря число лжецов среди остальных равно L. Для лжеца — L−1. Утверждение должно быть соответственно верным или ложным."],
+    sol:["Перебираем возможное число лжецов L = 0…"+n+" и проверяем, согласуются ли все высказывания.",`Единственное согласованное значение: L = ${ans}.`],
+    chk:()=>{ const out=new Set(); for(let L2=0;L2<=n;L2++){ // кто рыцарь: тот, чьё утверждение верно при данном L
+        let liarsCount=0; let consistent=true; const role=[]; for(let i=0;i<n;i++){ const knightTrue=(L2===ks[i]); const liarTrue=(L2-1===ks[i]); // если i рыцарь: others=L2, утверждение верно <=> ks[i]===L2; если лжец: others=L2-1, утверждение ложно <=> ks[i]!==L2-1
+          const canKnight=(ks[i]===L2), canLiar=(ks[i]!==L2-1); role.push([canKnight,canLiar]); }
+        // подсчёт: нужно выбрать роли так, чтобы лжецов было ровно L2
+        let ways=0; const rec2=(i,l)=>{ if(i===n){ if(l===L2) ways++; return; } if(role[i][0]) rec2(i+1,l); if(role[i][1]) rec2(i+1,l+1); }; rec2(0,0); if(ways>0) out.add(L2); }
+      return out.size===1?[...out][0]:NaN; }};
+});
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ===== FM v24: предмет «Логика» (Чингиз): 4 задачи за сессию, диагностика, лестница ступеней 1–4 ===== */
+(function(G){
+"use strict";
+const IND=G.FM_IND; if(!IND) return;
+const LS={ get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
+const dec=v=>String(v).replace(".",",");
+const logicGens=()=>IND.GENS.filter(g=>g.subj==="logic");
+
+function mk(g,r,step){
+  let x=null; for(let i=0;i<30&&!x;i++){ try{ x=g.make(r); }catch(e){ x=null; } } if(!x) return null;
+  const ans=x.ans; const a=Number.isInteger(ans)?String(ans):dec(ans);
+  return {type:"input",topic:g.topic,prompt:x.prompt,answer:a,check:{kind:"num",ref:String(ans)},hints:x.hints,solution:x.sol.concat(["Ответ: "+a+"."]),lv:2,slot:"cur",indep:true,step:step,gid:g.id,unit:"ind_logic"};
+}
+/* состояние: fm_ind.logic = {step,hist:[1/0],diag:{n,ok,done},n,ok,at,used:[gid…]} */
+function state(){ const all=LS.get("fm_ind",{}); const s=all.logic||(all.logic={step:1,up:0,down:0,n:0,ok:0}); if(!s.diag) s.diag={n:0,ok:0,done:false}; if(!s.hist) s.hist=[]; if(!s.used) s.used=[]; return {all,s}; }
+function save(all){ LS.set("fm_ind",all); }
+
+/* диагностика: 8 задач (2 сессии по 4: ступени 1,2,3,4). Старт: ≤2→1, 3–4→2, 5–6→3, 7–8→4 */
+function diagStep(ok){ return ok<=2?1:ok<=4?2:ok<=6?3:4; }
+
+const _rec=IND.record.bind(IND);
+IND.record=function(subj,ok,hinted){
+  if(subj!=="logic") return _rec(subj,ok,hinted);
+  const {all,s}=state(); const good=!!ok&&!hinted;
+  s.n=(s.n||0)+1; if(ok) s.ok=(s.ok||0)+1;
+  if(!s.diag.done){ s.diag.n++; if(good) s.diag.ok++; if(s.diag.n>=8){ s.diag.done=true; s.step=diagStep(s.diag.ok); s.hist=[]; } }
+  else {
+    s.hist.push(good?1:0); if(s.hist.length>12) s.hist=s.hist.slice(-12);
+    const last8=s.hist.slice(-8), last6=s.hist.slice(-6);
+    if(last8.length>=8&&last8.reduce((a,b)=>a+b,0)>=6&&s.step<4){ s.step++; s.hist=[]; }
+    else if(last6.length>=6&&last6.reduce((a,b)=>a+b,0)<=2&&s.step>1){ s.step--; s.hist=[]; }
+  }
+  s.up=s.hist.length; s.down=0; s.at=Date.now(); all.logic=s; save(all); return s;
+};
+const _step=IND.step.bind(IND);
+IND.step=function(subj){ if(subj!=="logic") return _step(subj); const {s}=state(); return s.step||1; };
+
+function buildSession(who,dateIso){
+  const R=G.FM.RNG(who+"|logic|"+dateIso); const {all,s}=state(); const items=[]; const usedTopics=new Set(); const usedG=new Set(s.used||[]);
+  const all4=logicGens();
+  const plan=[]; if(!s.diag.done){ [1,2,3,4].forEach(x=>plan.push(x)); }
+  else { const st=s.step||1; const recent=s.hist.slice(-8); const strong=recent.length>=6&&recent.reduce((a,b)=>a+b,0)/recent.length>=0.75; plan.push(st,st,st,(strong&&st<4)?st+1:(st>1&&R.chance(0.4)?st-1:st)); }
+  plan.forEach(step=>{
+    let pool=all4.filter(g=>g.step===step&&!usedTopics.has(g.topic)&&!usedG.has(g.id));
+    if(!pool.length) pool=all4.filter(g=>g.step===step&&!usedG.has(g.id)&&!items.some(i=>i.gid===g.id));
+    if(!pool.length) pool=all4.filter(g=>g.step===step&&!items.some(i=>i.gid===g.id));
+    for(let tries=0;tries<8&&pool.length;tries++){ const g=R.pick(pool); const it=mk(g,R,step); if(it){ items.push(it); usedTopics.add(g.topic); usedG.add(g.id); break; } pool=pool.filter(x=>x!==g); }
+  });
+  // запомнить использованные (последние 60) — чтобы идеи не повторялись, пока есть выбор
+  s.used=Array.from(usedG).slice(-60); all.logic=s; save(all);
+  return items;
+}
+
+const _tasks24=window.tasks;
+window.tasks=function(){
+  const who=whoKey(), subj=subjKey();
+  if(subj!=="logic"||who!=="chingiz") return _tasks24();
+  const date=isoDate(S.y,S.m,S.d); const key=[who,subj,date,"lg"].join("|");
+  if(S._setKey===key&&S._set) return S._set;
+  let set=null; try{ const v=localStorage.getItem("fm_set|"+key); set=v?JSON.parse(v):null; }catch(e){}
+  if(!set||!set.length){ set=buildSession(who,date); try{ localStorage.setItem("fm_set|"+key,JSON.stringify(set)); }catch(e){} }
+  S._setKey=key; S._set=set; S._retryN=0;
+  let prog=[]; try{ const v=localStorage.getItem("fm_prog|"+key); prog=v?JSON.parse(v):[]; }catch(e){}
+  if(!S._progKey||S._progKey!==key){ S._progKey=key; S.results=prog; S.i=prog.length; S.points=prog.reduce((a,x)=>a+(x.pts||0),0); }
+  return set;
+};
+G.FM_LOGIC={ buildSession, state:()=>state().s, diagStep };
 })(typeof window!=="undefined"?window:globalThis);
 
 </script>
