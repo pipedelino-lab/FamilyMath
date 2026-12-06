@@ -12358,7 +12358,7 @@ function kidStatus(who){
     subs.forEach(s=>{ const o=g[s]; const sus=o.dn>=12&&o.fastPct>=40; box.append($e("div","fm22-gr"+(sus?" sus":""),"<span>"+esc(t(s))+"</span><span>"+o.acc+"% · "+o.fastPct+"% · "+(o.med!=null?Math.round(o.med)+" с":"—")+(sus?" ⚠️ похоже на угадывание":"")+"</span>")); });
     c.append(box); }
   // independent tasks ladder
-  if(who==="chingiz"){ const st=jget("fm_ind",{}); const parts=["math","geo","phys","logic"].map(s=>{ const o=st[s]; const recs=(loadLog()[who]||[]).filter(r=>r.ind===1&&(r.subject||"math")===s); const ok=recs.filter(r=>r.ok).length; return t(s)+": ступень "+((o&&o.step)||1)+"/4"+(recs.length?" · решено "+ok+"/"+recs.length:""); });
+  if(who==="chingiz"){ const st=jget("fm_ind",{}); const parts=["math","geo","phys","logic","chem","bio"].map(s=>{ const o=st[s]; const recs=(loadLog()[who]||[]).filter(r=>r.ind===1&&(r.subject||"math")===s); const ok=recs.filter(r=>r.ok).length; return t(s)+": ступень "+((o&&o.step)||1)+"/4"+(recs.length?" · решено "+ok+"/"+recs.length:""); });
     { const d=$e("div","muted"); d.style.marginTop="8px"; d.textContent="Самостоятельные задачи: "+parts.join("; "); c.append(d); } }
   // topic map (parents only)
   const det=$e("details","fm22-map"); det.append($e("summary",null,"Карта тем (слабые места)"));
@@ -13860,7 +13860,7 @@ def("phys",3,"pc_floor","Сила давления на пол","12",(r)=>{
     sol:[`Вниз действует сила тяжести ${m}·10 = ${m*10} Н. Вверх — внешняя сила ${F} Н и сила реакции пола N.`,`Равновесие: N + ${F} = ${m*10}, откуда N = ${ans} Н. По третьему закону Ньютона тело давит на пол с силой ${ans} Н.`],chk:()=>{ for(let N=0;N<=1000;N++) if(N+F===m*10) return N; }};
 });
 def("phys",3,"pc_planet","Ускорение свободного падения на планете","12",(r)=>{
-  const gp=r.pick([2,4,5,8,12,15,25]), m=r.int(2,12), M=r.int(3,20); const F=m*gp; const ans=M*gp;
+  const gp=r.pick([2,4,5,8,12,15,25]), m=r.int(2,12), M=r.int(3,20); if(M===m) return null; const F=m*gp; const ans=M*gp;
   return {prompt:`На некоторой планете на тело массой ${m} кг действует сила тяжести ${F} Н. Какая сила тяжести будет действовать на тело массой ${M} кг на этой планете (в ньютонах)?`,ans,
     hints:["Сила тяжести пропорциональна массе: F = g·m. Найдите g на этой планете.","g = F : m. Затем используйте новую массу."],
     sol:[`g = F : m = ${F} : ${m} = ${gp} Н/кг.`,`Для массы ${M} кг: F = ${gp}·${M} = ${ans} Н.`],chk:()=>{ return F/m*M; }};
@@ -13870,6 +13870,490 @@ def("phys",2,"pc_mass_from_weight","Масса по силе тяжести","12
   return {prompt:`Сила тяжести, действующая на тело, равна ${F} Н. Найдите массу тела в граммах (принять g = 10 Н/кг).`,ans,
     hints:["Выразите массу из формулы F = m·g.","Результат получится в килограммах, а ответ нужен в граммах."],
     sol:[`m = F : g = ${F} : 10 = ${F/10} кг.`,`${dec(F/10)} кг = ${F*100} г.`],chk:()=>{ return Math.round((F/10)*1000); }};
+});
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ===== FM_IND: повышенный уровень (лицей физ-мат / олимпиада школьного тура) — математика, геометрия, физика ===== */
+(function(G){
+"use strict";
+const IND=G.FM_IND; if(!IND) return;
+const MN="−";
+const dec=v=>String(v).replace(".",",");
+const sg=k=>k<0?MN+Math.abs(k):String(k);
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+function def(subj,step,id,topic,tag,make){ IND.GENS.push({subj,step,id,topic,tag,make}); }
+const R2=x=>Math.round(x*1e6)/1e6;
+const deg=r=>r*180/Math.PI, rad=d=>d*Math.PI/180;
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]], add=(a,b)=>[a[0]+b[0],a[1]+b[1]], mul=(a,k)=>[a[0]*k,a[1]*k], dot=(a,b)=>a[0]*b[0]+a[1]*b[1], len=a=>Math.hypot(a[0],a[1]);
+const angAt=(P,A,B)=>deg(Math.acos(Math.max(-1,Math.min(1,dot(sub(A,P),sub(B,P))/(len(sub(A,P))*len(sub(B,P)))))));
+const fromAng=(P,d,l)=>[P[0]+l*Math.cos(rad(d)),P[1]+l*Math.sin(rad(d))];
+function inter(P1,d1,P2,d2){ const a=d1[0],b=-d2[0],c=d1[1],d=-d2[1]; const det=a*d-b*c; const e=P2[0]-P1[0], f=P2[1]-P1[1]; const t=(e*d-b*f)/det; return [P1[0]+t*d1[0],P1[1]+t*d1[1]]; }
+function divisors(n){ let c=0; for(let i=1;i<=n;i++) if(n%i===0) c++; return c; }
+
+/* ============ МАТЕМАТИКА: функции (3.*) ============ */
+def("math",3,"om_fcomp","Функциональное уравнение","3.",(r)=>{
+  const p=r.pick([2,3,4]), q=r.int(-5,5), rr=r.int(2,7), s=r.int(-9,9), x0=r.int(2,9); const t0=p*x0+q; const ans=rr*x0+s; if(ans<=1) return null;
+  return {prompt:`Для функции f выполнено f(${p}x ${q<0?MN+" "+Math.abs(q):"+ "+q}) = ${rr}x ${s<0?MN+" "+Math.abs(s):"+ "+s} при всех x. Найдите f(${t0}).`,ans,
+    hints:["Какое значение x нужно подставить, чтобы выражение в скобках стало равно "+t0+"?","Решите уравнение "+p+"x "+(q<0?MN+" "+Math.abs(q):"+ "+q)+" = "+t0+", затем подставьте найденное x в правую часть."],
+    sol:[`${p}x ${q<0?MN:"+"} ${Math.abs(q)} = ${t0} ⇒ x = ${x0}.`,`f(${t0}) = ${rr}·${x0} ${s<0?MN:"+"} ${Math.abs(s)} = ${ans}.`],chk:()=>{ for(let x=-100;x<=100;x++) if(p*x+q===t0) return rr*x+s; }};
+});
+def("math",3,"om_recur","Функция и шаг","3.",(r)=>{
+  const k=r.int(2,9), a=r.int(-6,6), n=r.int(20,60); const ans=a+k*n; if(ans<=1) return null;
+  return {prompt:`Функция f задана на целых неотрицательных числах: f(0) = ${sg(a)} и f(x + 1) = f(x) + ${k}. Найдите f(${n}).`,ans,
+    hints:["Выпишите f(1), f(2), f(3). Какая закономерность видна?","При каждом увеличении x на 1 значение растёт на "+k+". Сколько раз это произойдёт при переходе от 0 к "+n+"?"],
+    sol:[`f(1) = ${sg(a)} + ${k}, f(2) = ${sg(a)} + 2·${k}, … Закономерность: f(x) = ${sg(a)} + ${k}x.`,`f(${n}) = ${sg(a)} + ${k}·${n} = ${ans}.`],chk:()=>{ let v=a; for(let i=0;i<n;i++) v+=k; return v; }};
+});
+def("math",4,"om_ffx","Условие на f(f(x))","3.1",(r)=>{
+  const a=r.int(2,5), b=r.pick([1,2,3,4,-1,-2]); // f(f(x)) = a^2 x + b(a+1)
+  const A=a*a, B=b*(a+1), t=r.int(3,9); const ans=a*t+b; if(ans<=1) return null;
+  return {prompt:`Линейная функция f(x) = ax + b, где a > 0, удовлетворяет условию f(f(x)) = ${A}x ${B<0?MN+" "+Math.abs(B):"+ "+B} при всех x. Найдите f(${t}).`,ans,
+    hints:["Подставьте f(x) = ax + b в само себя: f(f(x)) = a(ax + b) + b. Раскройте скобки.","Приравняйте коэффициенты при x и свободные члены. Из первого уравнения найдите a (учтите a > 0)."],
+    sol:[`f(f(x)) = a²x + ab + b. Сравниваем: a² = ${A}, ab + b = ${B}.`,`a = ${a} (a > 0), b·(${a}+1) = ${B}, b = ${b}. f(${t}) = ${a}·${t} ${b<0?MN:"+"} ${Math.abs(b)} = ${ans}.`],
+    chk:()=>{ for(let aa=1;aa<=20;aa++) for(let bb=-30;bb<=30;bb++){ let ok=true; for(const x of [0,1,2,5]) if(aa*(aa*x+bb)+bb!==A*x+B) ok=false; if(ok) return aa*t+bb; } }};
+});
+def("math",3,"om_sys0","Система без решений","3.3",(r)=>{
+  const p=r.int(2,5), r2=r.int(2,5), s=r.int(2,6); if((p*s)%r2) return null; const a=p*s/r2; if(a<=1) return null; const c1=r.int(3,9), c2=r.int(10,20);
+  if(p*c2===r2*c1) return null;
+  return {prompt:`При каком значении a система уравнений\n${p}x + a·y = ${c1}\n${r2}x + ${s}y = ${c2}\nне имеет решений?`,ans:a,
+    hints:["Система двух линейных уравнений не имеет решений, если прямые параллельны, но не совпадают. Как это записать через коэффициенты?","Коэффициенты при x и при y должны быть пропорциональны, а правые части — не пропорциональны им."],
+    sol:[`Условие параллельности: ${p}/${r2} = a/${s}.`,`a = ${p}·${s}/${r2} = ${a}. Правые части не пропорциональны (${c1}/${c2} ≠ ${p}/${r2}), значит решений нет.`],
+    chk:()=>{ for(let aa=1;aa<=200;aa++){ if(p*s-aa*r2===0&&p*c2!==r2*c1) return aa; } }};
+});
+def("math",3,"om_dioph","Натуральные решения уравнения","3.3",(r)=>{
+  const a=r.int(3,7), b=r.int(4,11); if(a===b||gcd(a,b)!==1) return null; const c=a*r.int(2,9)+b*r.int(2,9); let q=0; for(let x=1;x*a<c;x++) if((c-a*x)%b===0&&(c-a*x)/b>=1) q++; if(q<2) return null;
+  return {prompt:`Сколько существует пар натуральных чисел (x; y), удовлетворяющих уравнению ${a}x + ${b}y = ${c}?`,ans:q,
+    hints:["Выразите одну переменную через другую и подумайте, при каких значениях x число "+c+" − "+a+"x делится на "+b+".","Перебирайте x = 1, 2, 3, … пока y остаётся натуральным."],
+    sol:[`Подставляем x = 1, 2, 3, …: нужно, чтобы ${c} − ${a}x было положительным и делилось на ${b}.`,`Подходящих пар: ${q}.`],chk:()=>{ let n=0; for(let y=1;y*b<c;y++) if((c-b*y)%a===0&&(c-b*y)/a>=1) n++; return n; }};
+});
+def("math",4,"om_lattice","Целые точки внутри треугольника","3.2",(r)=>{
+  const a=r.int(6,15), b=r.int(6,15); const area2=a*b; const B=a+b+gcd(a,b); const I=(area2-B+2)/2; if(!Number.isInteger(I)||I<2) return null;
+  return {prompt:`Прямая ${b}x + ${a}y = ${a*b} пересекает оси координат в точках A и B. Сколько точек с целыми координатами лежит строго внутри треугольника OAB (O — начало координат)?`,ans:I,
+    hints:["Найдите точки A и B. Какой это треугольник и чему равна его площадь?","Можно перебрать целые x от 1 и для каждого подсчитать допустимые целые y — или воспользоваться формулой Пика: S = I + B/2 − 1."],
+    sol:[`A(${a}; 0), B(0; ${b}), площадь S = ${a}·${b}/2 = ${area2/2}.`,`Граничных целых точек: ${a} + ${b} + НОД(${a}, ${b}) = ${B}. По формуле Пика I = S − B/2 + 1 = ${I}.`],
+    chk:()=>{ let n=0; for(let x=1;x<a;x++) for(let y=1;y<b;y++) if(b*x+a*y<a*b) n++; return n; }};
+});
+def("math",3,"om_par","Прямая и парабола","3.4",(r)=>{
+  const p=-r.int(1,5), q=r.int(2,7); const k=p+q, m=-p*q; const ans=k+m; if(ans<=1) return null;
+  return {prompt:`Прямая y = kx + m пересекает график функции y = x² в точках с абсциссами ${sg(p)} и ${q}. Найдите k + m.`,ans,
+    hints:["Найдите ординаты обеих точек пересечения: подставьте абсциссы в y = x².","Составьте уравнение прямой через две точки: найдите k по разности ординат и абсцисс."],
+    sol:[`Точки: (${sg(p)}; ${p*p}) и (${q}; ${q*q}). k = (${q*q} ${MN} ${p*p}) / (${q} ${MN} (${sg(p)})) = ${k}.`,`m = ${p*p} ${MN} ${k}·(${sg(p)}) = ${m}. k + m = ${ans}.`],chk:()=>{ const kk=(q*q-p*p)/(q-p); const mm=p*p-kk*p; return R2(kk+mm); }};
+});
+def("math",3,"om_hyp","Целые точки гиперболы","3.5",(r)=>{
+  const k=r.pick([12,18,20,24,30,36,40,48,60]); const ans=2*divisors(k);
+  return {prompt:`Сколько точек с целыми координатами лежит на графике функции y = ${k}/x?`,ans,
+    hints:["Для целых x значение "+k+"/x тоже должно быть целым. Какие числа x подходят?","Это делители числа "+k+" — не только положительные."],
+    sol:[`x должно быть делителем числа ${k}. Положительных делителей: ${divisors(k)}.`,`Отрицательные x тоже подходят (y будет отрицательным): всего ${ans} точек.`],chk:()=>{ let n=0; for(let x=-k;x<=k;x++){ if(x!==0&&k%x===0) n++; } return n; }};
+});
+def("math",4,"om_hyp2","Сумма x для целых значений","3.5",(r)=>{
+  const N=r.pick([12,18,20,24,30]), a=r.int(1,6); let s=0; for(let d=1;d<=N;d++) if(N%d===0) s+=a+d;
+  return {prompt:`Найдите сумму всех целых x, при которых значение функции y = ${N}/(x ${MN} ${a}) — целое положительное число.`,ans:s,
+    hints:["Знаменатель x − "+a+" должен быть положительным делителем числа "+N+". Почему положительным?","Выпишите все положительные делители "+N+", для каждого найдите x = "+a+" + d и сложите."],
+    sol:[`y = ${N}/(x − ${a}) > 0 и целое ⇒ x − ${a} = d, где d — положительный делитель ${N}.`,`Сумма: ${divisors(N)}·${a} + (сумма делителей ${N}) = ${s}.`],chk:()=>{ let t=0; for(let x=-200;x<=200;x++){ const d=x-a; if(d>0&&N%d===0) t+=x; } return t; }};
+});
+def("math",2,"om_sq1","Разность квадратов — быстрый счёт","5.",(r)=>{
+  const n=r.int(500,2999), d=r.int(2,9); const ans=d*d; return {prompt:`Вычислите: ${n}² ${MN} ${n-d}·${n+d}.`,ans,
+    hints:["Не считайте квадраты. Что получится, если применить формулу (a − b)(a + b) ко второму произведению?","(n − d)(n + d) = n² − d²."],
+    sol:[`${n-d}·${n+d} = ${n}² ${MN} ${d}².`,`${n}² ${MN} (${n}² ${MN} ${d}²) = ${d}² = ${ans}.`],chk:()=>{ return n*n-(n-d)*(n+d); }};
+});
+def("math",3,"om_sq2","Сумма и произведение","5.1",(r)=>{
+  const S=r.int(6,14), P=r.int(5,30); const ans=S*S-2*P; if(ans<=1) return null;
+  return {prompt:`Числа a и b таковы, что a + b = ${S} и ab = ${P}. Найдите a² + b².`,ans,
+    hints:["Возведите a + b в квадрат и раскройте скобки.","(a + b)² = a² + 2ab + b²."],
+    sol:[`(a + b)² = a² + b² + 2ab.`,`a² + b² = ${S}² ${MN} 2·${P} = ${S*S} ${MN} ${2*P} = ${ans}.`],chk:()=>{ return S*S-2*P; }};
+});
+def("math",4,"om_sq3","Сумма x и 1/x","5.3",(r)=>{
+  const s=r.int(3,9); const minus=r.chance(0.5); const ans=minus?s*s*s+3*s:s*s*s-3*s;
+  const sgnc=minus?MN:"+", sgn3=minus?"+":MN;
+  return {prompt:`Известно, что x ${sgnc} 1/x = ${s}. Найдите x³ ${sgnc} 1/x³.`,ans,
+    hints:["Возведите x "+sgnc+" 1/x в куб и раскройте скобки по формуле куба "+(minus?"разности":"суммы")+".","В разложении выделите 3(x "+sgnc+" 1/x) и подставьте известное значение."],
+    sol:[`(x ${sgnc} 1/x)³ = x³ ${sgnc} 1/x³ ${sgnc} 3(x ${sgnc} 1/x).`,`x³ ${sgnc} 1/x³ = ${s}³ ${sgn3==="+"?"+":MN} 3·${s} = ${s**3} ${sgn3==="+"?"+":MN} ${3*s} = ${ans}.`],chk:()=>{ return minus?(s**3+3*s):(s**3-3*s); }};
+});
+def("math",4,"om_dsq","Разность квадратов: число способов","5.2",(r)=>{
+  const N=r.pick([15,21,24,35,45,48,60,63,72,77,80,105]);
+  let q=0; for(let b=1;b<=N;b++) for(let a=b+1;a<=N;a++){ if(a*a-b*b===N) q++; } if(q<2) return null;
+  return {prompt:`Сколькими способами число ${N} можно представить в виде разности квадратов a² − b² двух натуральных чисел (a > b)?`,ans:q,
+    hints:["Разложите a² − b² на множители. Какие два множителя должны давать в произведении "+N+"?","(a − b)(a + b) = "+N+". Множители должны быть одной чётности. Перебирайте пары множителей."],
+    sol:[`a² − b² = (a − b)(a + b) = ${N}. Нужны пары множителей одинаковой чётности, у которых меньший множитель (a − b) меньше большего.`,`Подходящих разложений: ${q}.`],
+    chk:()=>{ let n=0; for(let d=1;d*d<N;d++) if(N%d===0){ const e=N/d; if((d+e)%2===0&&(e-d)/2>=1) n++; } return n; }};
+});
+def("math",3,"om_rat1","Целые значения дроби","6.",(r)=>{
+  const a=r.int(3,9), b=r.int(-8,-1); // (n+a)/(n+b) integer, n integer
+  const D=a-b; if(D<6) return null; let q=0; for(let n=-300;n<=300;n++){ if(n+b!==0&&(n+a)%(n+b)===0) q++; }
+  return {prompt:`Сколько целых значений n делают значение дроби (n + ${a}) / (n ${b<0?MN+" "+Math.abs(b):"+ "+b}) целым числом?`,ans:q,
+    hints:["Выделите целую часть: (n + "+a+")/(n "+(b<0?MN+" "+Math.abs(b):"+ "+b)+") = 1 + "+D+"/(n "+(b<0?MN+" "+Math.abs(b):"+ "+b)+").","Теперь нужно, чтобы "+D+" делилось на знаменатель. Сколько у числа "+D+" делителей (с учётом знака)?"],
+    sol:[`(n + ${a}) = (n ${b<0?MN:"+"} ${Math.abs(b)}) + ${D}, поэтому дробь = 1 + ${D}/(n ${b<0?MN:"+"} ${Math.abs(b)}).`,`Знаменатель — любой делитель числа ${D}, положительный или отрицательный: ${divisors(D)}·2 = ${q}.`],chk:()=>{ let n2=0; for(let n=-300;n<=300;n++){ if(n+b!==0&&(n+a)%(n+b)===0) n2++; } return n2; }};
+});
+def("math",3,"om_tele","Телескопическая сумма","6.2",(r)=>{
+  const n=r.int(9,60); const ans=2*n+1;
+  return {prompt:`Вычислите сумму 1/(1·2) + 1/(2·3) + … + 1/(${n}·${n+1}) и запишите её в виде несократимой дроби p/q. Найдите p + q.`,ans,
+    hints:["Представьте каждое слагаемое в виде разности: 1/(k(k+1)) = 1/k − 1/(k+1).","Большинство слагаемых сократится."],
+    sol:[`1/(k(k+1)) = 1/k ${MN} 1/(k+1). Все промежуточные слагаемые сокращаются.`,`Сумма = 1 ${MN} 1/${n+1} = ${n}/${n+1}. p + q = ${n} + ${n+1} = ${ans}.`],
+    chk:()=>{ let num=0n, den=1n; for(let k=1n;k<=BigInt(n);k++){ num=num*(k*(k+1n))+den; den=den*(k*(k+1n)); const g=(a,b)=>b?g(b,a%b):a; const gg=g(num,den); num/=gg; den/=gg; } return Number(num+den); }};
+});
+def("math",2,"om_mean","Среднее и убранное число","4.",(r)=>{
+  const n=r.int(5,9), a=r.int(10,20), b=a-r.int(1,4); const ans=n*a-(n-1)*b; if(ans<=1) return null;
+  return {prompt:`Среднее арифметическое ${n} чисел равно ${a}. Когда одно из чисел вычеркнули, среднее оставшихся стало равно ${b}. Какое число вычеркнули?`,ans,
+    hints:["Чему равна сумма всех "+n+" чисел? А сумма оставшихся "+(n-1)+"?","Вычеркнутое число равно разности этих двух сумм."],
+    sol:[`Сумма всех: ${n}·${a} = ${n*a}. Сумма оставшихся: ${n-1}·${b} = ${(n-1)*b}.`,`Вычеркнули ${n*a} ${MN} ${(n-1)*b} = ${ans}.`],chk:()=>{ for(let x=1;x<1000;x++) if(n*a-x===(n-1)*b) return x; }};
+});
+def("math",4,"om_median","Медиана и размах","4.",(r)=>{
+  const a=r.int(3,8), d=r.int(2,5); const xs=[a,a+d,a+2*d,a+3*d,a+4*d, a+5*d, a+6*d]; const x=r.int(1,6); // добавили число
+  // ряд из 7 чисел, добавляем число 100: медиана смещается; спрашиваем разницу медиан
+  const arr=xs.slice(); const m1=arr[3]; const arr2=xs.concat([100]).sort((p,q)=>p-q); const m2=(arr2[3]+arr2[4])/2; const ans=Math.abs(m2-m1)*2; if(!Number.isInteger(ans)||ans<2) return null;
+  return {prompt:`Дан ряд из семи чисел: ${xs.join(", ")}. К нему добавили число 100. Найдите, на сколько увеличилась удвоенная медиана ряда.`,ans,
+    hints:["Найдите медиану исходного ряда (четвёртое число по порядку).","После добавления чисел стало восемь. Медиана — среднее арифметическое четвёртого и пятого."],
+    sol:[`Исходная медиана: ${m1}. После добавления 100 ряд из 8 чисел, медиана = (${arr2[3]} + ${arr2[4]})/2 = ${dec(m2)}.`,`Удвоенная медиана выросла на 2·(${dec(m2)} ${MN} ${m1}) = ${ans}.`],chk:()=>{ const s=xs.concat([100]).sort((p,q)=>p-q); const mm=(s[3]+s[4])/2; return 2*mm-2*xs[3]; }};
+});
+
+/* ============ ГЕОМЕТРИЯ ============ */
+def("geo",3,"og_isos_ad","Равнобедренный: AD = AC","2.2",(r)=>{
+  const al=2*r.int(10,26); const be=(180-al)/2; const ans=be-al; if(ans<2) return null;
+  return {prompt:`В равнобедренном треугольнике ABC (AB = BC) угол B равен ${al}°. На стороне BC отмечена точка D так, что AD = AC. Найдите угол BAD (в градусах).`,ans,
+    hints:["Найдите углы при основании AC. Чему равен угол BAC?","Треугольник ACD тоже равнобедренный (AD = AC). Какие в нём равные углы и чему равен угол CAD?"],
+    sol:[`Углы при основании: (180° ${MN} ${al}°)/2 = ${be}°, ∠BAC = ∠C = ${be}°.`,`В △ACD: AD = AC, значит ∠ADC = ∠C = ${be}°, ∠CAD = 180° ${MN} 2·${be}° = ${al}°. ∠BAD = ∠BAC ${MN} ∠CAD = ${be}° ${MN} ${al}° = ${ans}°.`],
+    chk:()=>{ const B=[0,0]; const A=fromAng(B,0,1), C=fromAng(B,al,1); const u=sub(C,B); const dAC=len(sub(A,C)); const cosv=dot(sub(A,B),u); // t^2 - 2 t cos + |AB|^2 - dAC^2 = 0
+      const bq=-2*cosv, cq=1-dAC*dAC; const disc=bq*bq-4*cq; const t1=(-bq+Math.sqrt(disc))/2, t2=(-bq-Math.sqrt(disc))/2; const t=Math.abs(t1-1)<1e-9?t2:t1; const D=add(B,mul(u,t)); return R2(angAt(A,B,D)); }};
+});
+def("geo",3,"og_inc_isos","Угол между биссектрисами","2.2",(r)=>{
+  const A=2*r.int(10,35); const ans=90+A/2;
+  return {prompt:`В равнобедренном треугольнике ABC (AB = AC) угол A равен ${A}°. Биссектрисы углов B и C пересекаются в точке I. Найдите угол BIC (в градусах).`,ans,
+    hints:["Найдите углы B и C. Какую часть каждого из них составляют углы IBC и ICB?","В треугольнике BIC известны два угла."],
+    sol:[`∠B = ∠C = (180° ${MN} ${A}°)/2 = ${90-A/2}°, ∠IBC = ∠ICB = ${(90-A/2)/2}°.`,`∠BIC = 180° ${MN} 2·${(90-A/2)/2}° = ${ans}°.`],
+    chk:()=>{ const Ap=[0,0]; const B=fromAng(Ap,-A/2+90,1), C=fromAng(Ap,90+A/2,1); // стороны AB=AC=1
+      const bB=Math.atan2(0,0); const vA=sub(Ap,B), vC=sub(C,B); const dirB=(function(){ const u=mul(vA,1/len(vA)), w=mul(vC,1/len(vC)); return add(u,w); })(); const vA2=sub(Ap,C), vB2=sub(B,C); const dirC=(function(){ const u=mul(vA2,1/len(vA2)), w=mul(vB2,1/len(vB2)); return add(u,w); })(); const I=inter(B,dirB,C,dirC); return R2(angAt(I,B,C)); }};
+});
+def("geo",2,"og_oneside","Односторонние углы","3.1",(r)=>{
+  const p=r.int(2,4), q=r.int(2,5), c=r.int(5,40); const t=180-c; if(t%(p+q)) return null; const x=t/(p+q); const big=Math.max(p*x,q*x+c); if(big<=2) return null;
+  return {prompt:`Параллельные прямые a и b пересечены секущей. Два односторонних угла равны ${p}x° и (${q}x + ${c})°. Найдите больший из этих углов (в градусах).`,ans:big,
+    hints:["Какова сумма односторонних углов при параллельных прямых?","Составьте уравнение "+p+"x + "+q+"x + "+c+" = 180."],
+    sol:[`Односторонние углы в сумме дают 180°: ${p}x + ${q}x + ${c} = 180.`,`x = ${x}; углы ${p*x}° и ${q*x+c}°. Больший: ${big}°.`],chk:()=>{ for(let x=0;x<=60;x++){ if(p*x+q*x+c===180) return Math.max(p*x,q*x+c); } }};
+});
+def("geo",2,"og_ext","Внешний угол и отношение","3.2",(r)=>{
+  const k=r.int(2,5), m=r.int(3,7); if(k===m) return null; const ext=(k+m)*r.int(10,20); if(ext>=180) return null; const big=Math.max(k,m)*ext/(k+m); if(!Number.isInteger(big)) return null;
+  return {prompt:`Внешний угол треугольника при вершине A равен ${ext}°. Внутренние углы B и C относятся как ${k} : ${m}. Найдите больший из них (в градусах).`,ans:big,
+    hints:["Внешний угол равен сумме двух внутренних углов, не смежных с ним.","Разделите "+ext+"° в отношении "+k+" : "+m+"."],
+    sol:[`∠B + ∠C = ${ext}° (внешний угол). Частей: ${k} + ${m} = ${k+m}, одна часть ${ext/(k+m)}°.`,`Больший угол: ${Math.max(k,m)}·${ext/(k+m)} = ${big}°.`],chk:()=>{ for(let x=1;x<=ext;x++) if((k+m)*x===ext) return Math.max(k,m)*x; }};
+});
+def("geo",3,"og_bis_ang","Угол между биссектрисами углов A и B","3.2",(r)=>{
+  const C=2*r.int(20,50); const g=90+C/2;
+  return {prompt:`Биссектрисы углов A и B треугольника ABC пересекаются в точке I, угол AIB равен ${g}°. Найдите угол C (в градусах).`,ans:C,
+    hints:["Выразите угол AIB через углы A и B: он равен 180° минус половины этих углов.","Тогда ∠A/2 + ∠B/2 = 180° − ∠AIB. Как связаны ∠A + ∠B и ∠C?"],
+    sol:[`∠IAB + ∠IBA = 180° ${MN} ${g}° = ${180-g}°, то есть ∠A/2 + ∠B/2 = ${180-g}°.`,`∠A + ∠B = ${2*(180-g)}°, ∠C = 180° ${MN} ${2*(180-g)}° = ${C}°.`],
+    chk:()=>{ for(let c=1;c<179;c++){ for(const a of [c/3+10]){ const b=180-c-a; if(b<=0) continue; const Ap=[0,0], Bp=[1,0]; const Cp=(function(){ const d1=[Math.cos(rad(a)),Math.sin(rad(a))]; const d2=[-Math.cos(rad(b)),Math.sin(rad(b))]; return inter(Ap,d1,Bp,d2); })();
+        const bisA=(function(){ const u=sub(Bp,Ap), w=sub(Cp,Ap); return add(mul(u,1/len(u)),mul(w,1/len(w))); })(); const bisB=(function(){ const u=sub(Ap,Bp), w=sub(Cp,Bp); return add(mul(u,1/len(u)),mul(w,1/len(w))); })(); const I=inter(Ap,bisA,Bp,bisB);
+        if(Math.abs(angAt(I,Ap,Bp)-g)<1e-6) return c; } } }};
+});
+def("geo",4,"og_ext_bis","Биссектриса внутреннего и внешнего углов","3.2",(r)=>{
+  const A=2*r.int(15,40); const ans=A/2;
+  return {prompt:`В треугольнике ABC угол A равен ${A}°. Биссектриса угла B и биссектриса внешнего угла при вершине C пересекаются в точке D. Найдите угол BDC (в градусах).`,ans,
+    hints:["Обозначьте ∠B = 2β. Выразите внешний угол при C через A и B.","Рассмотрите треугольник BDC (или внешний угол треугольника DBC при вершине C) и сравните с внешним углом треугольника ABC."],
+    sol:[`Пусть ∠B = 2β, внешний угол при C равен ${A}° + 2β, его половина — ${A/2}° + β.`,`Внешний угол при C у треугольника BDC равен ∠CBD + ∠BDC = β + ∠BDC. Приравниваем: ∠BDC = ${A/2}°.`],
+    chk:()=>{ const Ap=[0,0], Bp=[1,0]; const b=57; const a=A; const Cp=(function(){ const d1=[Math.cos(rad(a)),Math.sin(rad(a))]; const d2=[-Math.cos(rad(b)),Math.sin(rad(b))]; return inter(Ap,d1,Bp,d2); })();
+      const bisB=(function(){ const u=sub(Ap,Bp), w=sub(Cp,Bp); return add(mul(u,1/len(u)),mul(w,1/len(w))); })(); const u=sub(Cp,Bp), w=sub(Cp,Ap); // внешний угол при C: биссектриса между продолжением BC и CA
+      const ext=(function(){ const e1=mul(sub(Cp,Bp),1/len(sub(Cp,Bp))); const e2=mul(sub(Ap,Cp),1/len(sub(Ap,Cp))); return add(e1,e2); })(); const D=inter(Bp,bisB,Cp,ext); return R2(angAt(D,Bp,Cp)); }};
+});
+def("geo",3,"og_hc_mc","Высота и медиана из прямого угла","3.3",(r)=>{
+  const al=r.int(10,40); const ans=90-2*al; if(ans<2) return null;
+  return {prompt:`В прямоугольном треугольнике ABC (∠C = 90°) проведены высота CH и медиана CM к гипотенузе AB. Угол A равен ${al}°. Найдите угол HCM (в градусах).`,ans,
+    hints:["Медиана к гипотенузе равна её половине. Какой треугольник получается, например, AMC? Чему равен угол ACM?","Найдите ∠ACH из прямоугольного треугольника ACH и сравните с ∠ACM."],
+    sol:[`CM = AM = MB, значит ∠ACM = ∠A = ${al}°. В △ACH: ∠ACH = 90° ${MN} ${al}° = ${90-al}°.`,`∠HCM = ∠ACH ${MN} ∠ACM = ${90-al}° ${MN} ${al}° = ${ans}°.`],
+    chk:()=>{ const C=[0,0]; const A=[1,0]; const bAng=90-al; const Bp=[0,Math.tan(rad(al))]; const M=mul(add(A,Bp),0.5); const ab=sub(Bp,A); const t=dot(sub(C,A),ab)/dot(ab,ab); const H=add(A,mul(ab,t)); return R2(angAt(C,H,M)); }};
+});
+def("geo",4,"og_15","Высота в треугольнике с углом 15°","3.3",(r)=>{
+  const c=4*r.int(2,12); const ans=c/4;
+  return {prompt:`В прямоугольном треугольнике ABC (∠C = 90°) угол B равен 15°, гипотенуза AB = ${c} см. Найдите высоту CH, проведённую к гипотенузе (в см).`,ans,
+    hints:["Проведите медиану CM к гипотенузе. Чему равен угол CMH? (Используйте свойство медианы, проведённой из прямого угла, и внешний угол.)","В треугольнике CMH угол при M равен 30°, угол H прямой, а CM равна половине гипотенузы."],
+    sol:[`Медиана CM = AB/2 = ${c/2} см, △BMC равнобедренный: ∠MCB = ∠B = 15°, значит внешний угол CMH = 15° + 15° = 30°.`,`В прямоугольном △CHM катет против угла 30° равен половине гипотенузы CM: CH = ${c/2}/2 = ${ans} см.`],
+    chk:()=>{ const C=[0,0], A=[1,0]; const B=[0,Math.tan(rad(75))]; const ab=sub(B,A); const sc=c/len(ab); const t=dot(sub(C,A),ab)/dot(ab,ab); const H=add(A,mul(ab,t)); return R2(len(sub(C,H))*sc); }};
+});
+def("geo",3,"og_tri_int","Целые x и неравенство треугольника","3.4",(r)=>{
+  const a=r.int(0,5), b=r.int(1,7), m=r.pick([2,3]); // стороны x, x+a, m*x-b ; считаем целые x>=1
+  let q=0; for(let x=1;x<=200;x++){ const s=[x,x+a,m*x-b]; if(s[2]<=0) continue; const mx=Math.max(...s), sm=s[0]+s[1]+s[2]; if(sm-mx>mx) q++; if(q>50) return null; } if(q<2||q>40) return null;
+  return {prompt:`Длины сторон треугольника равны x, x + ${a} и ${m}x ${MN} ${b} (x — натуральное число). Сколько существует значений x, при которых такой треугольник существует?`,ans:q,
+    hints:["Запишите три неравенства треугольника: сумма любых двух сторон больше третьей.","Решите систему неравенств относительно x и посчитайте натуральные значения."],
+    sol:[`Три неравенства: x + (x+${a}) > ${m}x ${MN} ${b}; x + (${m}x ${MN} ${b}) > x + ${a}; (x+${a}) + (${m}x ${MN} ${b}) > x. Плюс ${m}x ${MN} ${b} > 0.`,`Решив, получаем ${q} натуральных значений x.`],chk:()=>{ let n=0; for(let x=1;x<=500;x++){ const p=x, qq=x+a, rr=m*x-b; if(rr<=0) continue; if(p+qq>rr&&p+rr>qq&&qq+rr>p) n++; } return n; }};
+});
+def("geo",2,"og_quad","Описанный четырёхугольник","4.1",(r)=>{
+  const a=r.int(5,15), c=r.int(5,15), b=r.int(4,12); const ans=a+c-b; if(ans<=2) return null;
+  return {prompt:`В четырёхугольник ABCD вписана окружность. AB = ${a}, BC = ${b}, CD = ${c}. Найдите AD.`,ans,
+    hints:["Какое свойство суммы противоположных сторон имеет описанный четырёхугольник?","AB + CD = BC + AD."],
+    sol:[`В описанном четырёхугольнике суммы противоположных сторон равны: AB + CD = BC + AD.`,`AD = ${a} + ${c} ${MN} ${b} = ${ans}.`],chk:()=>{ for(let x=1;x<200;x++) if(a+c===b+x) return x; }};
+});
+def("geo",3,"og_incr","Радиусы вписанной и описанной окружностей","4.1",(r)=>{
+  const k=2*r.int(1,6); const a=3*k, b=4*k, c=5*k; const ans=(a+b)/2; // r+R=(a+b-c)/2 + c/2
+  return {prompt:`Катеты прямоугольного треугольника равны ${a} и ${b}. Найдите сумму радиусов вписанной и описанной окружностей r + R.`,ans,
+    hints:["Найдите гипотенузу. Чему равен радиус описанной окружности прямоугольного треугольника?","Радиус вписанной окружности прямоугольного треугольника: r = (a + b − c)/2."],
+    sol:[`c = ${c}. R = c/2 = ${c/2}. r = (a + b ${MN} c)/2 = (${a} + ${b} ${MN} ${c})/2 = ${(a+b-c)/2}.`,`r + R = ${(a+b-c)/2} + ${c/2} = ${ans}.`],
+    chk:()=>{ const cc=Math.hypot(a,b); const S=a*b/2; const p=(a+b+cc)/2; const rin=S/p; const Rc=a*b*cc/(4*S); return R2(rin+Rc); }};
+});
+def("geo",3,"og_tangent","Отрезок касательной из вершины","4.1",(r)=>{
+  const x=r.int(2,9), y=r.int(2,9), z=r.int(2,9); const c=x+y, a=y+z, b=x+z;
+  return {prompt:`Окружность вписана в треугольник ABC, AB = ${c}, BC = ${a}, AC = ${b}. Найдите длину отрезка от вершины A до точки касания окружности со стороной AB.`,ans:x,
+    hints:["Отрезки касательных, проведённых из одной точки к окружности, равны. Обозначьте их x, y, z для вершин A, B, C.","Составьте три уравнения для сторон и решите систему."],
+    sol:[`Пусть касательные из A, B, C равны x, y, z. Тогда x + y = ${c}, y + z = ${a}, x + z = ${b}.`,`Сложим: 2(x + y + z) = ${a+b+c}. x = (${b} + ${c} ${MN} ${a})/2 = ${x}.`],chk:()=>{ for(let t=1;t<100;t++){ const yy=c-t, zz=b-t; if(yy>0&&zz>0&&yy+zz===a) return t; } }};
+});
+
+/* ============ ФИЗИКА ============ */
+def("phys",2,"op_two","Две силы тяжести","12",(r)=>{
+  const m1=r.int(2,9), m2=m1+r.int(2,9); const d=(m2-m1)*10, S=(m1+m2)*10;
+  return {prompt:`Сила тяжести, действующая на второе тело, на ${d} Н больше, чем на первое. Вместе на два тела действует сила тяжести ${S} Н. Найдите массу второго тела (в кг), g = 10 Н/кг.`,ans:m2,
+    hints:["Найдите силу тяжести на каждое тело. Пусть на первое F, тогда на второе F + "+d+".","Затем используйте F = mg."],
+    sol:[`F₁ + F₂ = ${S}, F₂ ${MN} F₁ = ${d}. Тогда F₂ = (${S} + ${d})/2 = ${(S+d)/2} Н.`,`m₂ = F₂/g = ${(S+d)/2}/10 = ${m2} кг.`],chk:()=>{ for(let m=1;m<500;m++){ for(let n=1;n<m;n++) if((m+n)*10===S&&(m-n)*10===d) return m; } }};
+});
+def("phys",3,"op_spring_s","Последовательные пружины","13",(r)=>{
+  const k1=r.pick([100,200,300,400,600]), k2=r.pick([100,200,300,400,600]); const m=r.int(2,12); const F=m*10; const x=F/k1+F/k2; const cm=R2(x*100); if(!Number.isInteger(cm)||cm<2) return null;
+  return {prompt:`Две пружины жёсткостью ${k1} Н/м и ${k2} Н/м соединены последовательно (одна за другой). К нижней пружине подвесили груз массой ${m} кг. На сколько сантиметров удлинилась вся система? g = 10 Н/кг.`,ans:cm,
+    hints:["Какая сила растягивает каждую пружину при последовательном соединении?","Удлинения пружин складываются: x = F/k₁ + F/k₂."],
+    sol:[`Сила тяжести груза F = ${m}·10 = ${F} Н действует на каждую пружину.`,`x₁ = ${F}/${k1} = ${R2(F/k1)} м, x₂ = ${F}/${k2} = ${R2(F/k2)} м. Всего ${R2(x)} м = ${cm} см.`],chk:()=>{ const kk=1/(1/k1+1/k2); return R2(F/kk*100); }};
+});
+def("phys",3,"op_spring_len","Длина недеформированной пружины","13",(r)=>{
+  const k=r.pick([50,100,200,250,500]), L0=r.int(10,40); const m1=r.pick([1,2]), m2=m1+r.pick([1,2,3]); const L1=L0+m1*10/k*100, L2=L0+m2*10/k*100; if(!Number.isInteger(L1)||!Number.isInteger(L2)) return null;
+  return {prompt:`Длина пружины с грузом ${m1} кг равна ${L1} см, а с грузом ${m2} кг равна ${L2} см. Найдите длину пружины без нагрузки (в см). g = 10 Н/кг.`,ans:L0,
+    hints:["Какой силе соответствует разность грузов? Найдите жёсткость: k = ΔF/Δl.","Затем вычислите удлинение под первым грузом и вычтите его из длины."],
+    sol:[`ΔF = (${m2} ${MN} ${m1})·10 = ${(m2-m1)*10} Н, Δl = ${L2-L1} см = ${(L2-L1)/100} м, k = ${k} Н/м.`,`Удлинение под первым грузом: ${m1*10}/${k} = ${m1*10/k*100} см. L₀ = ${L1} ${MN} ${m1*10/k*100} = ${L0} см.`],
+    chk:()=>{ for(let l=1;l<100;l++){ for(const kk of [50,100,200,250,500]){ if(Math.abs(l+m1*10/kk*100-L1)<1e-9&&Math.abs(l+m2*10/kk*100-L2)<1e-9) return l; } } }};
+});
+def("phys",2,"op_fric","Сила трения скольжения","14",(r)=>{
+  const mu=r.pick([0.1,0.2,0.25,0.4,0.5]), m=r.int(4,40); const F=mu*m*10; if(!Number.isInteger(F)||F<2) return null;
+  return {prompt:`Брусок массой ${m} кг равномерно тянут по горизонтальному столу. Коэффициент трения равен ${dec(mu)}. Какую силу (в Н) нужно приложить вдоль стола? g = 10 Н/кг.`,ans:F,
+    hints:["Если брусок движется равномерно, чему равна сила тяги по сравнению с силой трения?","Сила трения скольжения F = μN, где N — сила реакции опоры (на горизонтальной поверхности N = mg)."],
+    sol:[`При равномерном движении сила тяги равна силе трения: F = μN.`,`N = mg = ${m*10} Н, F = ${dec(mu)}·${m*10} = ${F} Н.`],chk:()=>{ return R2(mu*(m*10)); }};
+});
+def("phys",3,"op_press_cube","Давление куба","16",(r)=>{
+  const rho=r.pick([2700,7800,8900,1000,900,11300]), a=r.pick([2,4,5,10]); const p=rho*10*a/100; if(!Number.isInteger(p)||p<2) return null;
+  return {prompt:`Сплошной кубик с ребром ${a} см лежит на столе. Плотность материала ${rho} кг/м³. Какое давление (в Па) он оказывает на стол? g = 10 Н/кг.`,ans:p,
+    hints:["Найдите силу тяжести кубика и площадь грани. Не забудьте перевести сантиметры в метры.","Для сплошного куба сила тяжести ρ·a³·g, площадь a². Что получится после сокращения?"],
+    sol:[`V = (${a/100} м)³, m = ρV, F = mg, S = (${a/100} м)².`,`p = F/S = ρ·g·a = ${rho}·10·${a/100} = ${p} Па.`],chk:()=>{ const aa=a/100; const m=rho*aa*aa*aa; return R2(m*10/(aa*aa)); }};
+});
+def("phys",3,"op_two_liq","Давление двух жидкостей","17",(r)=>{
+  const h1=r.int(10,40), h2=r.int(10,40); const p=(1000*h1+800*h2)*10/100; if(!Number.isInteger(p)||p<2) return null;
+  return {prompt:`В сосуд налили слой воды (ρ = 1000 кг/м³) высотой ${h1} см, а поверх неё слой керосина (ρ = 800 кг/м³) высотой ${h2} см. Жидкости не смешиваются. Найдите давление жидкостей на дно сосуда (в Па). g = 10 Н/кг.`,ans:p,
+    hints:["Давление столба жидкости p = ρgh. Что происходит с давлением двух слоёв?","Давления слоёв складываются. Переведите сантиметры в метры."],
+    sol:[`p₁ = 1000·10·${h1/100} = ${1000*10*h1/100} Па, p₂ = 800·10·${h2/100} = ${800*10*h2/100} Па.`,`p = p₁ + p₂ = ${p} Па.`],chk:()=>{ return R2(1000*10*(h1/100)+800*10*(h2/100)); }};
+});
+def("phys",3,"op_archstone","Вес камня в воде","20",(r)=>{
+  const m=r.pick([5,10,15,20,25]), rho=r.pick([2500,5000]); const V=m/rho; const FA=1000*10*V; const P=m*10-FA; if(!Number.isInteger(P)||P<2) return null;
+  return {prompt:`Камень массой ${m} кг и плотностью ${rho} кг/м³ полностью погрузили в воду. Каков вес камня в воде (в Н)? Плотность воды 1000 кг/м³, g = 10 Н/кг.`,ans:P,
+    hints:["Какие силы действуют на камень в воде? Куда направлена выталкивающая сила?","Вес в воде = сила тяжести минус сила Архимеда. Объём камня V = m/ρ."],
+    sol:[`V = m/ρ = ${m}/${rho} = ${V} м³. F_А = ρ_в·g·V = ${FA} Н. F = mg = ${m*10} Н.`,`P = ${m*10} ${MN} ${FA} = ${P} Н.`],chk:()=>{ return R2(m*10-1000*10*m/rho); }};
+});
+def("phys",3,"op_iceberg","Айсберг","20",(r)=>{
+  const Va=r.pick([20,30,40,50,60]); const ans=Va*10;
+  return {prompt:`Льдина плавает в морской воде (ρ = 1000 кг/м³), плотность льда 900 кг/м³. Над водой выступает ${Va} м³ льдины. Каков полный объём льдины (в м³)?`,ans,
+    hints:["Льдина плавает: сила тяжести равна силе Архимеда. Какая часть объёма погружена?","ρ_л·V = ρ_в·V_погр. Найдите долю погружённой части, затем долю над водой."],
+    sol:[`ρ_л·V = ρ_в·V_погр ⇒ V_погр/V = 900/1000 = 0,9. Над водой 0,1 V.`,`0,1·V = ${Va} ⇒ V = ${ans} м³.`],chk:()=>{ for(let V=1;V<2000;V++){ if(Math.abs(V-900*V/1000-Va)<1e-9) return V; } }};
+});
+def("phys",3,"op_crane","Мощность крана","21",(r)=>{
+  const V=r.pick([0.4,0.5,1,2]), h=r.pick([10,15,20,30]), t=r.pick([10,20,25,40,50]); const P=2500*V*10*h/t; if(!Number.isInteger(P)||P<2) return null;
+  return {prompt:`Кран равномерно поднимает бетонную плиту объёмом ${dec(V)} м³ (плотность бетона 2500 кг/м³) на высоту ${h} м за ${t} с. Какую мощность (в Вт) развивает кран? g = 10 Н/кг.`,ans:P,
+    hints:["Найдите массу плиты, затем силу тяжести. Какая сила нужна при равномерном подъёме?","Работа A = Fh, мощность N = A/t."],
+    sol:[`m = ρV = 2500·${dec(V)} = ${2500*V} кг, F = mg = ${2500*V*10} Н.`,`A = Fh = ${2500*V*10*h} Дж, N = A/t = ${P} Вт.`],chk:()=>{ return R2((2500*V)*10*h/t); }};
+});
+def("phys",3,"op_throw","Бросок вверх","22",(r)=>{
+  const v=r.pick([10,20,30,40]); const h=v*v/20;
+  return {prompt:`Мяч бросили вертикально вверх со скоростью ${v} м/с. Пренебрегая сопротивлением воздуха, найдите максимальную высоту подъёма (в м). g = 10 м/с².`,ans:h,
+    hints:["В верхней точке скорость равна нулю. Во что превратилась начальная кинетическая энергия?","mv²/2 = mgh — масса сокращается."],
+    sol:[`Закон сохранения энергии: mv²/2 = mgh.`,`h = v²/(2g) = ${v*v}/20 = ${h} м.`],chk:()=>{ for(let hh=1;hh<500;hh++) if(10*hh===v*v/2) return hh; }};
+});
+def("phys",3,"op_ruler","Стержень на опоре","23",(r)=>{
+  const L=r.pick([60,80,100,120]), M=r.pick([2,3,4,6]), x=r.pick([10,15,20,25]); // m * x = M * (L/2 - x)
+  const m=M*(L/2-x)/x; if(!Number.isInteger(m)||m<2) return null;
+  return {prompt:`Однородный стержень длиной ${L} см и массой ${M} кг лежит на опоре, расположенной на расстоянии ${x} см от его левого конца. Какой массы груз нужно повесить на левый конец, чтобы стержень находился в равновесии? Ответ дайте в кг.`,ans:m,
+    hints:["Где приложена сила тяжести стержня? Найдите её плечо относительно опоры.","Правило моментов: m·g·(плечо груза) = M·g·(плечо стержня)."],
+    sol:[`Центр стержня на расстоянии ${L/2} см от конца, плечо его силы тяжести: ${L/2} ${MN} ${x} = ${L/2-x} см. Плечо груза ${x} см.`,`m·${x} = ${M}·${L/2-x} ⇒ m = ${m} кг.`],chk:()=>{ for(let mm=1;mm<200;mm++) if(mm*x===M*(L/2-x)) return mm; }};
+});
+def("phys",3,"op_incl","КПД наклонной плоскости","24",(r)=>{
+  const m=r.pick([20,40,50,100]), h=r.pick([1,2,3]), l=r.pick([5,8,10]), F=r.pick([50,80,100,120,150,200]); const eff=m*10*h/(F*l)*100; if(!Number.isInteger(eff)||eff<20||eff>=100) return null;
+  return {prompt:`Груз массой ${m} кг поднимают по наклонной плоскости длиной ${l} м на высоту ${h} м, прикладывая вдоль плоскости силу ${F} Н. Найдите КПД наклонной плоскости (в процентах). g = 10 Н/кг.`,ans:eff,
+    hints:["Что является полезной работой, а что — затраченной?","Полезная работа A = mgh, затраченная A = F·l. КПД = A_п/A_з·100%."],
+    sol:[`A_полезная = mgh = ${m}·10·${h} = ${m*10*h} Дж. A_затраченная = F·l = ${F}·${l} = ${F*l} Дж.`,`КПД = ${m*10*h}/${F*l}·100% = ${eff}%.`],chk:()=>{ return R2((m*10*h)/(F*l)*100); }};
+});
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ===== FM_IND: повышенный уровень — химия и биология (числовые задачи, ответ — целое число) ===== */
+(function(G){
+"use strict";
+const IND=G.FM_IND; if(!IND) return;
+const MN="−";
+const dec=v=>String(v).replace(".",",");
+function def(subj,step,id,topic,tag,make){ IND.GENS.push({subj,step,id,topic,tag,make}); }
+const R2=x=>Math.round(x*1e6)/1e6;
+const AR={H:1,C:12,N:14,O:16,Na:23,Mg:24,Al:27,P:31,S:32,K:39,Ca:40,Fe:56,Cu:64,Zn:65};
+/* независимый разбор формулы: Ca(OH)2, Al2(SO4)3, (NH4)2SO4, CuSO4·5H2O */
+function parseF(f){
+  let main=f, hyd=null; if(f.indexOf("·")>=0){ const q=f.split("·"); main=q[0]; hyd=q[1]; }
+  function one(str){ let i=0; function num(){ let s=""; while(i<str.length&&/\d/.test(str[i])) s+=str[i++]; return s?+s:1; }
+    function grp(){ const m={}; while(i<str.length&&str[i]!==")"){ if(str[i]==="("){ i++; const inner=grp(); i++; const n=num(); for(const k in inner) m[k]=(m[k]||0)+inner[k]*n; } else { let el=str[i++]; while(i<str.length&&/[a-z]/.test(str[i])) el+=str[i++]; const n=num(); m[el]=(m[el]||0)+n; } } return m; }
+    return grp(); }
+  const m=one(main); if(hyd){ const mm=hyd.match(/^(\d+)(.*)$/); const k=mm?+mm[1]:1; const h=one(mm?mm[2]:hyd); for(const e in h) m[e]=(m[e]||0)+h[e]*k; } return m; }
+function Mr(f){ const m=parseF(f); let s=0; for(const e in m) s+=AR[e]*m[e]; return s; }
+const FORMS=[["Ca(OH)2",{Ca:1,O:2,H:2}],["Al2(SO4)3",{Al:2,S:3,O:12}],["Mg(NO3)2",{Mg:1,N:2,O:6}],["(NH4)2SO4",{N:2,H:8,S:1,O:4}],["Ca3(PO4)2",{Ca:3,P:2,O:8}],["Fe2(SO4)3",{Fe:2,S:3,O:12}],["Cu(OH)2",{Cu:1,O:2,H:2}],["Al(OH)3",{Al:1,O:3,H:3}],["Na2CO3",{Na:2,C:1,O:3}],["Zn(NO3)2",{Zn:1,N:2,O:6}],["K3PO4",{K:3,P:1,O:4}],["Mg3(PO4)2",{Mg:3,P:2,O:8}]];
+const MFR=[["CaCO3",{Ca:1,C:1,O:3}],["MgO",{Mg:1,O:1}],["CuO",{Cu:1,O:1}],["Fe2O3",{Fe:2,O:3}],["SO3",{S:1,O:3}],["CuSO4",{Cu:1,S:1,O:4}],["Fe3O4",{Fe:3,O:4}],["Na2SO4",{Na:2,S:1,O:4}]];
+const calc=(comp)=>{ let s=0; for(const e in comp) s+=AR[e]*comp[e]; return s; };
+
+/* ============ ХИМИЯ ============ */
+def("chem",2,"oc_mr","Относительная молекулярная масса","7",(r)=>{
+  const [f,c]=r.pick(FORMS); const ans=calc(c); const parts=Object.keys(c).map(e=>`${c[e]}·${AR[e]}`).join(" + ");
+  return {prompt:`Вычислите относительную молекулярную массу вещества ${f}. Ar(H) = 1, Ar(C) = 12, Ar(N) = 14, Ar(O) = 16, Ar(Na) = 23, Ar(Mg) = 24, Ar(Al) = 27, Ar(P) = 31, Ar(S) = 32, Ar(K) = 39, Ar(Ca) = 40, Ar(Fe) = 56, Ar(Cu) = 64, Ar(Zn) = 65.`,ans,
+    hints:["Определите, сколько атомов каждого элемента в формуле. Не забудьте умножить на индекс за скобкой.","Mr = сумма Ar всех атомов с учётом их числа."],
+    sol:[`Состав ${f}: ${Object.keys(c).map(e=>e+"×"+c[e]).join(", ")}.`,`Mr = ${parts} = ${ans}.`],chk:()=>Mr(f)};
+});
+def("chem",3,"oc_mfrac","Массовая доля элемента","7",(r)=>{
+  const [f,c]=r.pick(MFR); const els=Object.keys(c); const e=r.pick(els); const pct=AR[e]*c[e]/calc(c)*100; if(!Number.isInteger(pct)||pct<5||pct>=100) return null;
+  return {prompt:`Найдите массовую долю элемента ${e} в соединении ${f} (в процентах). Ar: H = 1, C = 12, O = 16, Na = 23, Mg = 24, S = 32, Ca = 40, Fe = 56, Cu = 64.`,ans:pct,
+    hints:["Вычислите Mr вещества.","ω(элемента) = (число атомов × Ar) / Mr · 100%."],
+    sol:[`Mr(${f}) = ${calc(c)}.`,`ω(${e}) = ${c[e]}·${AR[e]}/${calc(c)}·100% = ${pct}%.`],chk:()=>{ const m=parseF(f); return R2(AR[e]*m[e]/Mr(f)*100); }};
+});
+def("chem",3,"oc_msample","Масса элемента в образце","7",(r)=>{
+  const [f,c]=r.pick(MFR); const e=r.pick(Object.keys(c)); const M=r.pick([20,40,50,80,100,160,200,400,500,800,1000]); const m=M*AR[e]*c[e]/calc(c); if(!Number.isInteger(m)||m<2||M===m) return null;
+  return {prompt:`Сколько граммов элемента ${e} содержится в ${M} г вещества ${f}? Ar: H = 1, C = 12, O = 16, Na = 23, Mg = 24, S = 32, Ca = 40, Fe = 56, Cu = 64.`,ans:m,
+    hints:["Найдите массовую долю элемента в веществе.","Масса элемента = масса вещества × массовая доля."],
+    sol:[`Mr(${f}) = ${calc(c)}, доля ${e}: ${c[e]}·${AR[e]}/${calc(c)}.`,`m(${e}) = ${M}·${c[e]*AR[e]}/${calc(c)} = ${m} г.`],chk:()=>{ const mm=parseF(f); return R2(M*AR[e]*mm[e]/Mr(f)); }};
+});
+def("chem",4,"oc_hyd","Кристаллогидрат","7",(r)=>{
+  const M=r.pick([125,250,500,750,1000]); const w=M*90/250; if(!Number.isInteger(w)) return null;
+  return {prompt:`Сколько граммов воды содержится в ${M} г медного купороса CuSO₄·5H₂O? Ar: H = 1, O = 16, S = 32, Cu = 64.`,ans:w,
+    hints:["Вычислите Mr всего кристаллогидрата и Mr пяти молекул воды.","Доля воды = Mr(5H₂O)/Mr(CuSO₄·5H₂O)."],
+    sol:[`Mr(CuSO₄) = 160, Mr(5H₂O) = 5·18 = 90, Mr(CuSO₄·5H₂O) = 250.`,`m(H₂O) = ${M}·90/250 = ${w} г.`],chk:()=>{ const tot=Mr("CuSO4·5H2O"); const wat=5*Mr("H2O"); return R2(M*wat/tot); }};
+});
+def("chem",3,"oc_Ar","Атомная масса по оксиду","7",(r)=>{
+  const [f,x,y,mr,ar]=r.pick([["E₂O₅",2,5,142,31],["E₂O₃",2,3,160,56],["E₂O₅",2,5,108,14],["E₂O₃",2,3,102,27],["EO₃",1,3,80,32],["E₂O₇",2,7,222,55],["EO",1,1,40,24]]);
+  return {prompt:`Относительная молекулярная масса оксида ${f} равна ${mr}. Найдите относительную атомную массу элемента E (Ar(O) = 16).`,ans:ar,
+    hints:["Вычтите из Mr массу атомов кислорода.","Оставшуюся часть разделите на число атомов элемента E в формуле."],
+    sol:[`Масса кислорода: ${y}·16 = ${16*y}.`,`Ar(E) = (${mr} ${MN} ${16*y})/${x} = ${ar}.`],chk:()=>{ for(let a=1;a<=250;a++) if(x*a+16*y===mr) return a; }};
+});
+def("chem",2,"oc_air","Объёмная доля в воздухе","4",(r)=>{
+  const g=r.pick([["кислорода",21],["азота",78]]); const V=r.pick([100,200,300,400,500,1000,2000]); const ans=V*g[1]/100;
+  return {prompt:`Объёмная доля ${g[0]} в воздухе примерно ${g[1]}%. Сколько литров ${g[0]} содержится в ${V} л воздуха?`,ans,
+    hints:["Что означает объёмная доля в процентах?","Объём газа = объём смеси × доля."],
+    sol:[`Доля ${g[0]}: ${g[1]}% = ${g[1]/100}.`,`V = ${V}·${g[1]/100} = ${ans} л.`],chk:()=>{ return R2(V*(g[1]/100)); }};
+});
+const REAC=[["Mg",24,"MgO",40,1],["C",12,"CO₂",44,1],["S",32,"SO₂",64,1],["H₂",2,"H₂O",18,1],["Fe",56,"Fe₃O₄",232/3,0]];
+def("chem",3,"oc_burn","Масса оксида при горении","4",(r)=>{
+  const cs=[["магния",24,40,12],["углерода",12,44,3],["серы",32,64,16]]; const [nm,ma,mo,unit]=r.pick(cs); const k=r.int(1,6); const m=unit*k; const ans=m*mo/ma; if(!Number.isInteger(ans)) return null;
+  return {prompt:`Сколько граммов оксида образуется при полном сгорании ${m} г ${nm} в избытке кислорода? Ar: C = 12, O = 16, Mg = 24, S = 32.`,ans,
+    hints:["Запишите уравнение горения. Сколько молей оксида получается из одного моля элемента (или из двух молей для магния)?","Найдите количество вещества элемента: n = m/Ar, затем массу оксида через его Mr."],
+    sol:[`n = ${m}/${ma} = ${m/ma} моль; оксид образуется в том же количестве (на 1 атом элемента — 1 формульная единица оксида).`,`m(оксида) = ${m/ma}·${mo} = ${ans} г.`],
+    chk:()=>{ const nn=m/ma; return R2(nn*mo); }};
+});
+def("chem",4,"oc_burn2","Кислород на сгорание смеси","4",(r)=>{
+  const k1=r.pick([0.5,1,1.5,2,3]), k2=r.pick([0.5,1,1.5,2,3]); const mC=12*k1, mS=32*k2; const ans=32*(k1+k2); if(!Number.isInteger(ans)) return null;
+  return {prompt:`Смесь из ${dec(mC)} г углерода и ${dec(mS)} г серы полностью сожгли в кислороде (получились CO₂ и SO₂). Сколько граммов кислорода израсходовано? Ar: C = 12, S = 32, O = 16.`,ans,
+    hints:["Запишите уравнения C + O₂ → CO₂ и S + O₂ → SO₂. Сколько молей O₂ нужно на один моль каждого вещества?","Найдите количество вещества C и S, сложите количества O₂ и переведите в граммы (M(O₂) = 32 г/моль)."],
+    sol:[`n(C) = ${dec(mC)}/12 = ${dec(k1)} моль, n(S) = ${dec(mS)}/32 = ${dec(k2)} моль.`,`n(O₂) = ${dec(k1)} + ${dec(k2)} = ${dec(k1+k2)} моль, m(O₂) = ${dec(k1+k2)}·32 = ${ans} г.`],chk:()=>{ const n=mC/12+mS/32; return R2(n*32); }};
+});
+def("chem",2,"oc_conserv","Закон сохранения массы","4",(r)=>{
+  const m=r.int(12,60), x=r.int(5,40); const ans=x;
+  return {prompt:`При горении металла массой ${m} г в кислороде получено ${m+x} г оксида. Сколько граммов кислорода вступило в реакцию?`,ans,
+    hints:["Чему равна масса веществ до реакции и после неё?","Масса оксида = масса металла + масса кислорода."],
+    sol:[`По закону сохранения массы: m(металла) + m(O₂) = m(оксида).`,`m(O₂) = ${m+x} ${MN} ${m} = ${x} г.`],chk:()=>{ for(let y=1;y<200;y++) if(m+y===m+x) return y; }};
+});
+def("chem",2,"oc_Z","Заряд ядра по массе и нейтронам","6",(r)=>{
+  const Z=r.int(7,26), d=r.int(0,4); const A=2*Z+d;
+  return {prompt:`Массовое число атома равно ${A}, а число нейтронов на ${d} больше числа протонов. Найдите порядковый номер элемента.`,ans:Z,
+    hints:["Массовое число = число протонов + число нейтронов.","Пусть протонов Z, тогда нейтронов Z + "+d+". Составьте уравнение."],
+    sol:[`A = Z + N, N = Z + ${d}: ${A} = 2Z + ${d}.`,`Z = ${(A-d)/2}.`],chk:()=>{ for(let z=1;z<100;z++) if(z+(z+d)===A) return z; }};
+});
+def("chem",2,"oc_shell","Электронные слои","6",(r)=>{
+  const per=r.pick([2,3]), e=r.int(2,7); const Z=(per===2?2:10)+e;
+  return {prompt:`Атом элемента имеет ${per} электронных слоя, на внешнем слое ${e} электронов (внутренние слои заполнены). Найдите порядковый номер элемента.`,ans:Z,
+    hints:["Сколько электронов помещается на первом и втором слоях?","Порядковый номер равен общему числу электронов в нейтральном атоме."],
+    sol:[`На первом слое 2 электрона${per===3?", на втором 8":""}.`,`Всего: ${per===2?2:10} + ${e} = ${Z}.`],chk:()=>{ const caps=[2,8,8]; let n=0; for(let i=0;i<per-1;i++) n+=caps[i]; return n+e; }};
+});
+def("chem",2,"oc_org","Элементы в организме","8",(r)=>{
+  const el=r.pick([["кислорода",65,20],["углерода",18,50],["водорода",10,10]]); const M=el[2]*r.int(2,5); const ans=M*el[1]/100;
+  return {prompt:`Массовая доля ${el[0]} в организме человека около ${el[1]}%. Сколько килограммов ${el[0]} содержится в теле человека массой ${M} кг?`,ans,
+    hints:["Какую часть массы составляет элемент?","Масса элемента = масса тела × массовая доля."],
+    sol:[`${el[1]}% = ${el[1]/100}.`,`m = ${M}·${el[1]/100} = ${ans} кг.`],chk:()=>R2(M*el[1]/100)};
+});
+def("chem",3,"oc_ore","Масса металла в руде","9",(r)=>{
+  const w=r.pick([50,60,80,90]), M=r.pick([50,100,150,200,250,500]); const mm=M*w/100*0.7; if(!Number.isInteger(mm)||mm<2) return null;
+  return {prompt:`Железная руда массой ${M} т содержит ${w}% оксида Fe₂O₃. Сколько тонн железа можно получить из этого оксида? Ar: Fe = 56, O = 16.`,ans:mm,
+    hints:["Найдите массу Fe₂O₃ в руде.","Массовая доля железа в Fe₂O₃: 112/160 = 0,7."],
+    sol:[`m(Fe₂O₃) = ${M}·${w/100} = ${M*w/100} т. Mr(Fe₂O₃) = 160, ω(Fe) = 112/160 = 0,7.`,`m(Fe) = ${M*w/100}·0,7 = ${mm} т.`],chk:()=>{ const m1=M*(w/100); return R2(m1*(2*AR.Fe)/(Mr("Fe2O3"))); }};
+});
+def("chem",2,"oc_crust","Элементы в земной коре","9",(r)=>{
+  const el=r.pick([["кислорода",46,50],["кремния",27,100],["алюминия",8,25],["железа",5,20]]); const M=el[2]*r.int(2,8); const ans=M*el[1]/100;
+  return {prompt:`Массовая доля ${el[0]} в земной коре около ${el[1]}%. Сколько тонн ${el[0]} содержится в ${M} т земной коры?`,ans,
+    hints:["Какая часть массы коры приходится на этот элемент?","m = M × массовая доля."],
+    sol:[`${el[1]}% = ${el[1]/100}.`,`m = ${M}·${el[1]/100} = ${ans} т.`],chk:()=>R2(M*el[1]/100)};
+});
+
+/* ============ БИОЛОГИЯ ============ */
+def("bio",2,"ob_vent","Лёгочная вентиляция","6",(r)=>{
+  const V=r.pick([400,500,600]), n=r.int(12,20); const ans=V*n*60/1000;
+  return {prompt:`Объём одного вдоха спокойного дыхания ${V} мл, человек делает ${n} вдохов в минуту. Сколько литров воздуха проходит через лёгкие за 1 час?`,ans,
+    hints:["Сколько мл воздуха проходит за минуту?","В 1 часе 60 минут, в 1 л 1000 мл."],
+    sol:[`За минуту: ${V}·${n} = ${V*n} мл.`,`За час: ${V*n}·60 = ${V*n*60} мл = ${ans} л.`],chk:()=>{ return R2(V*n*60/1000); }};
+});
+def("bio",3,"ob_o2","Усвоенный кислород","6",(r)=>{
+  const V=r.pick([400,500,600]), n=r.pick([10,15,20]); const ans=V*5/100*n*60/1000; if(!Number.isInteger(ans)||ans<2) return null;
+  return {prompt:`Во вдыхаемом воздухе около 21% кислорода, в выдыхаемом около 16%. Объём вдоха ${V} мл, частота дыхания ${n} в минуту. Сколько литров кислорода усваивается организмом за 1 час?`,ans,
+    hints:["Сколько процентов кислорода усваивается при одном вдохе?","Найдите объём усвоенного O₂ за один вдох, затем за минуту и за час."],
+    sol:[`Усваивается 21% ${MN} 16% = 5% от объёма вдоха: ${V}·0,05 = ${V*0.05} мл.`,`За час: ${V*0.05}·${n}·60 = ${V*0.05*n*60} мл = ${ans} л.`],chk:()=>{ const per=V*(0.21-0.16); return R2(per*n*60/1000); }};
+});
+def("bio",3,"ob_photo","Фотосинтез: масса кислорода","5",(r)=>{
+  const m=r.pick([15,30,45,60,90,120,180]); const ans=m*192/180; if(!Number.isInteger(ans)) return null;
+  return {prompt:`При фотосинтезе из углекислого газа и воды образуются глюкоза и кислород: 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂. Сколько граммов кислорода выделяется при образовании ${m} г глюкозы? Ar: H = 1, C = 12, O = 16.`,ans,
+    hints:["Найдите Mr глюкозы и массу 6 моль кислорода (на 1 моль глюкозы).","Составьте пропорцию: на 180 г глюкозы выделяется 192 г O₂."],
+    sol:[`M(C₆H₁₂O₆) = 180 г/моль, M(O₂) = 32 г/моль. На 1 моль глюкозы — 6 моль O₂ = 192 г.`,`m(O₂) = ${m}·192/180 = ${ans} г.`],chk:()=>{ const n=m/(6*12+12+6*16); return R2(n*6*32); }};
+});
+def("bio",2,"ob_heart","Работа сердца","4",(r)=>{
+  const v=r.pick([60,70,80]), b=r.pick([60,65,70,75,80]); const ans=v*b*1440/1000; if(!Number.isInteger(ans)) return null;
+  return {prompt:`За одно сокращение сердце выбрасывает ${v} мл крови, пульс ${b} ударов в минуту. Сколько литров крови перекачивает сердце за сутки?`,ans,
+    hints:["Сколько минут в сутках?","Найдите объём за минуту, затем за сутки; переведите мл в литры."],
+    sol:[`За минуту: ${v}·${b} = ${v*b} мл. В сутках 24·60 = 1440 минут.`,`За сутки: ${v*b}·1440 = ${v*b*1440} мл = ${ans} л.`],chk:()=>{ return R2(v*b*60*24/1000); }};
+});
+def("bio",2,"ob_nerve","Скорость нервного импульса","9",(r)=>{
+  const v=r.pick([50,60,100,120]), L=r.pick([0.6,1.2,1.5,1.8,2.4]); const ans=L/v*1000; if(!Number.isInteger(ans)||ans<2) return null;
+  return {prompt:`Нервный импульс распространяется со скоростью ${v} м/с. Сколько миллисекунд ему нужно, чтобы пройти путь ${dec(L)} м?`,ans,
+    hints:["Время = путь / скорость. В каких единицах получится ответ?","1 с = 1000 мс."],
+    sol:[`t = ${dec(L)}/${v} = ${R2(L/v)} с.`,`${R2(L/v)}·1000 = ${ans} мс.`],chk:()=>{ return R2((L*1000)/v); }};
+});
+def("bio",3,"ob_kidney","Фильтрация в почках","7",(r)=>{
+  const rate=r.pick([125,150,175,200,250,300]), blood=r.pick([4,5,6]); const day=rate*1440/1000; if(!Number.isInteger(day)) return null; const ans=day/blood; if(!Number.isInteger(ans)) return null;
+  return {prompt:`Почки человека фильтруют около ${rate} мл жидкости в минуту. Сколько раз за сутки через почки пройдёт весь объём крови (${blood} л)?`,ans,
+    hints:["Найдите объём фильтрата за сутки в литрах.","Разделите его на "+blood+" л."],
+    sol:[`За сутки: ${rate}·1440 = ${rate*1440} мл = ${day} л.`,`${day}/${blood} = ${ans}.`],chk:()=>{ return R2(rate*60*24/1000/blood); }};
+});
+def("bio",2,"ob_mendel","Расщепление 3 : 1","10",(r)=>{
+  const dih=r.chance(0.5); const N=dih?16*r.int(4,12):4*r.int(5,40);
+  if(!dih) return {prompt:`Скрестили два гетерозиготных растения гороха (Aa × Aa). Получено ${N} потомков. Сколько примерно потомков будет иметь доминантный признак (расщепление 3 : 1)?`,ans:N*3/4,
+    hints:["Какое расщепление по фенотипу даёт скрещивание Aa × Aa?","Доминантный признак проявляется у 3 частей из 4."],
+    sol:[`Aa × Aa ⇒ AA, Aa, Aa, aa: по фенотипу 3 : 1.`,`Доминантных: ${N}·3/4 = ${N*3/4}.`],chk:()=>{ const g=["A","a"]; let d=0; for(const x of g) for(const y of g) if(x==="A"||y==="A") d++; return N*d/4; }};
+  return {prompt:`Скрестили два дигетерозиготных растения (AaBb × AaBb), признаки наследуются независимо. Получено ${N} потомков. Сколько примерно потомков будет иметь оба рецессивных признака (aabb)?`,ans:N/16,
+    hints:["Какую долю составляют рецессивные гомозиготы по каждому гену?","Вероятности независимых признаков перемножаются."],
+    sol:[`По каждому гену aa: 1/4. Для двух генов: 1/4 · 1/4 = 1/16.`,`${N}/16 = ${N/16}.`],chk:()=>{ const g=["AB","Ab","aB","ab"]; let c=0; for(const x of g) for(const y of g){ if(x==="ab"&&y==="ab") c++; } return N*c/16; }};
+});
+def("bio",3,"ob_genotypes","Число генотипов","10",(r)=>{
+  const n=r.int(2,5); const kind=r.pick(["gam","gen","phen"]); const ans=kind==="gam"?2**n:kind==="gen"?3**n:2**n; const nm=["","","двух","трёх","четырёх","пяти"][n];
+  const q=kind==="gam"?`Сколько различных типов гамет образует организм, гетерозиготный по ${nm} независимым генам (например, AaBb… )?`:kind==="gen"?`Сколько различных генотипов может быть у потомков при скрещивании двух организмов, гетерозиготных по ${nm} независимым генам?`:`Сколько различных фенотипов может быть у потомков при скрещивании двух организмов, гетерозиготных по ${nm} независимым генам (доминирование полное)?`;
+  return {prompt:q,ans,
+    hints:["Сначала рассмотрите один ген: сколько вариантов гамет/генотипов/фенотипов он даёт?","Независимые признаки комбинируются: результаты по разным генам перемножаются."],
+    sol:[kind==="gam"?`По одному гену — 2 гаметы (A и a).`:kind==="gen"?`По одному гену при Aa × Aa — 3 генотипа (AA, Aa, aa).`:`По одному гену — 2 фенотипа (доминантный и рецессивный).`,`Для ${n}: ${kind==="gen"?3:2}${n===2?"²":n===3?"³":n===4?"⁴":"⁵"} = ${ans}.`],
+    chk:()=>{ let cnt=1; for(let i=0;i<n;i++) cnt*=(kind==="gen"?3:2); return cnt; }};
+});
+def("bio",2,"ob_cells","Деление клеток","11",(r)=>{
+  const t=r.pick([20,30,40,60]), H=r.int(2,5); const min=H*60; if(min%t) return null; const k=min/t; const ans=2**k; if(ans>5000) return null;
+  return {prompt:`Бактерия делится пополам каждые ${t} минут. Сколько бактерий будет через ${H} ${H===2?"часа":H<5?"часа":"часов"}, если в начале была одна клетка?`,ans,
+    hints:["Сколько делений произойдёт за это время?","Каждое деление удваивает число клеток: после k делений будет 2ᵏ."],
+    sol:[`Число делений: ${min}/${t} = ${k}.`,`Клеток: 2^${k} = ${ans}.`],chk:()=>{ let n=1; for(let i=0;i<k;i++) n*=2; return n; }};
+});
+def("bio",3,"ob_muscle","Рычаг: мышца и груз","8",(r)=>{
+  const F=r.pick([40,60,80,100,120]), d1=r.pick([3,4,5]), d2=r.pick([24,30,36,40]); const P=F*d1/d2; if(!Number.isInteger(P)||P<2) return null;
+  return {prompt:`Сгибая руку, мышца действует на предплечье с силой ${F} Н. Сила мышцы приложена на расстоянии ${d1} см от локтевого сустава, а груз находится на расстоянии ${d2} см от сустава. Каким максимальным по весу грузом (в Н) можно уравновесить эту силу? Вес самого предплечья не учитывайте.`,ans:P,
+    hints:["Предплечье — рычаг с осью в локтевом суставе. Запишите правило моментов.","F₁·d₁ = F₂·d₂."],
+    sol:[`Правило рычага: ${F}·${d1} = P·${d2}.`,`P = ${F*d1}/${d2} = ${P} Н.`],chk:()=>{ for(let p=1;p<=500;p++) if(p*d2===F*d1) return p; }};
+});
+def("bio",2,"ob_atp","Энергия дыхания","6",(r)=>{
+  const n=r.int(2,9); const ans=(38-2)*n;
+  return {prompt:`При полном (аэробном) окислении одной молекулы глюкозы клетка получает 38 молекул АТФ, при бескислородном (анаэробном) — 2 молекулы. На сколько молекул АТФ больше образуется при аэробном расщеплении ${n} молекул глюкозы, чем при анаэробном?`,ans,
+    hints:["На сколько больше АТФ даёт одна молекула глюкозы при аэробном дыхании?","Умножьте разницу на число молекул глюкозы."],
+    sol:[`Разница на одну молекулу: 38 ${MN} 2 = 36.`,`Для ${n} молекул: 36·${n} = ${ans}.`],chk:()=>{ return n*38-n*2; }};
 });
 })(typeof window!=="undefined"?window:globalThis);
 
@@ -13919,19 +14403,22 @@ if(IND){
     const ans=x.ans; const a=Number.isInteger(ans)?String(ans):String(ans).replace(".",",");
     return {type:"input",topic:g.topic,prompt:x.prompt,answer:a,check:{kind:"num",ref:String(ans)},hints:x.hints,solution:x.sol.concat(["Ответ: "+a+"."]),lv:2,slot:"cur",indep:true,step:step,gid:g.id,unit:"ind_"+g.subj};
   };
+  const OLY={math:3,geo:3,phys:3,chem:2,bio:2}; const OSTART={math:3,geo:3,phys:3,chem:2,bio:2};
+  const _prevStep=IND.step;
+  IND.step=function(subj){ if(OLY[subj]){ const s=this.state()[subj]; return s&&s.step?s.step:OSTART[subj]; } return _prevStep.call(this,subj); };
   IND.inject=function(set,who,subj,dateIso){
-    if(who!=="chingiz"||!["math","geo","phys"].includes(subj)) return set;
+    if(who!=="chingiz"||!OLY[subj]) return set;
+    const n=OLY[subj];
     const R=G.FM&&G.FM.RNG?G.FM.RNG(who+"|ind|"+subj+"|"+dateIso):null; if(!R) return set;
     const step=this.step(subj); const u=unitIdNow();
     let log=[]; try{ log=(JSON.parse(localStorage.getItem("fm_log")||"{}")[who]||[]); }catch(e){}
     const recent=log.filter(x=>x.ind===1&&x.subject===subj).slice(-12).map(x=>x.topic);
-    const idx=[]; set.forEach((it,i)=>{ if(!it.isRule&&!it.isRetry&&it.slot!=="new"&&!it.indep) idx.push(i); });
-    const curIdx=idx.filter(i=>set[i].slot==="cur"||set[i].slot==="mix"); const from=(curIdx.length>=2?curIdx:idx);
-    if(from.length<2) return set;
-    const drop=from.slice(-2).sort((a,b)=>b-a); drop.forEach(i=>set.splice(i,1));
+    const cur=[], rev=[]; set.forEach((it,i)=>{ if(it.isRule||it.isRetry||it.indep||it.slot==="new") return; if(it.slot==="cur"||it.slot==="mix") cur.push(i); else rev.push(i); });
+    const cand=cur.slice().reverse().concat(rev.slice().reverse()); const take=Math.min(n,cand.length); if(take<2) return set;
+    cand.slice(0,take).sort((a,b)=>b-a).forEach(i=>set.splice(i,1));
     const items=[]; const used=recent.slice();
-    for(let k=0;k<2;k++){
-      const st=(k===1&&step>1&&R.chance(0.35))?step-1:step;
+    for(let k=0;k<take;k++){
+      const st=(k===take-1&&take>=3)?Math.min(4,step+1):(k===1&&step>2&&R.chance(0.3))?step-1:step;
       let it=pickThematic(subj,R,st,used,u); if(!it) it=this.pick(subj,R,st,used);
       if(it){ items.push(it); used.push(it.topic); }
     }
@@ -13939,6 +14426,8 @@ if(IND){
     items.forEach(it=>{ const pos=Math.min(set.length,R.int(lo,Math.max(lo,hi))); set.splice(pos,0,it); });
     return set;
   };
+  /* одноразовый подъём лестницы: старт не ниже ступени 2 */
+  try{ if(!localStorage.getItem("fm_ind25b")){ const all=lget("fm_ind",{}); let ch=false; Object.keys(OLY).forEach(k=>{ const o=all[k]; if(o&&o.step<OSTART[k]){ o.step=OSTART[k]; o.up=0; o.down=0; o.at=Date.now(); ch=true; } }); if(ch) lset("fm_ind",all); localStorage.setItem("fm_ind25b","1"); } }catch(e){}
 }
 
 
