@@ -14642,6 +14642,165 @@ def("phys","tr_lastsec","Путь за последнюю секунду",(r)=>{
 
 </script>
 <script>
+/* ===== FM_IND: логика с подвохом (стиль РФМШ): рыцари и лжецы, переливания, упорядочивание, «кто что», рукопожатия ===== */
+(function(G){
+"use strict";
+const IND=G.FM_IND; if(!IND) return;
+const MN="−";
+function def(id,topic,make){ IND.GENS.push({subj:"logic",step:6,id,topic,tag:null,make}); }
+const NM=["Айдар","Берик","Дана","Мира","Саят","Ерлан","Алия"];
+function bits(n){ const a=[]; for(let m=0;m<(1<<n);m++){ const k=[]; for(let i=0;i<n;i++) k.push((m>>i)&1); a.push(k); } return a; }
+
+/* 1. Каждый говорит: «Среди нас ровно k лжецов», k — его номер */
+def("tl_count","Рыцари и лжецы: кто прав",(r)=>{
+  const N=r.int(5,11); const ph=r.int(0,2);
+  const st=ph===0?`«Среди нас ровно k лжецов», где k — номер говорящего`:ph===1?`«Среди нас ровно k лжецов», где k — его порядковый номер в ряду (1, 2, …, ${N})`:`«Ровно k из нас — лжецы», где k — номер говорящего по порядку`;
+  const sols=new Set(); for(const kn of bits(N)){ const L=kn.filter(x=>!x).length; let ok=true; for(let i=0;i<N;i++){ const truth=(L===i+1); if(truth!==!!kn[i]) {ok=false;break;} } if(ok) sols.add(L); }
+  const ans=N-1;
+  return {prompt:`На острове живут рыцари (всегда говорят правду) и лжецы (всегда лгут). ${N} жителей стоят в ряд, и каждый из них сказал ${st}. Сколько среди них лжецов?`,ans,
+    hints:["Ни одно из высказываний не может быть верным одновременно с другим: они противоречат друг другу. Сколько высказываний могут быть истинными?","Если истинное высказывание только одно, то рыцарь тоже один. Что тогда верно про остальных?","Проверьте, какой номер должен быть у рыцаря, чтобы его слова оказались правдой."],
+    sol:[`Любые два высказывания противоречат друг другу (число лжецов не может быть равно двум разным числам), значит, верно не более одного.`,`Если верных нет, все — лжецы. Но тогда фраза «лжецов ровно ${N}» была бы правдой, а её сказал лжец: противоречие. Значит, верное высказывание ровно одно, и рыцарь один.`,`Лжецов ${N} ${MN} 1 = ${ans}.`],
+    trap:"Ошибка — искать рыцаря перебором фраз по одной. Нужно сначала заметить, что фразы взаимоисключающие, и отдельно рассмотреть случай «все лжецы».",
+    chk:()=>sols.size===1?[...sols][0]:NaN};
+});
+
+/* 2. Переливания: минимальное число действий */
+function bfsMin(a,b,k){ const key=(x,y)=>x+","+y; const seen=new Map(); const q=[[0,0]]; seen.set(key(0,0),0);
+  while(q.length){ const [x,y]=q.shift(); const d=seen.get(key(x,y)); if(x===k||y===k) return d;
+    const nxt=[[a,y],[x,b],[0,y],[x,0],[Math.max(0,x-(b-y)),Math.min(b,y+x)],[Math.min(a,x+y),Math.max(0,y-(a-x))]];
+    for(const [nx,ny] of nxt){ const kk=key(nx,ny); if(!seen.has(kk)){ seen.set(kk,d+1); q.push([nx,ny]); } } }
+  return -1; }
+function levelMin(a,b,k){ let front=new Set(["0,0"]); const seen=new Set(["0,0"]); let d=0;
+  while(front.size){ for(const s of front){ const [x,y]=s.split(",").map(Number); if(x===k||y===k) return d; }
+    const nf=new Set(); for(const s of front){ const [x,y]=s.split(",").map(Number); const t=Math.min(x,b-y), u=Math.min(y,a-x);
+      for(const n of [[a,y],[x,b],[0,y],[x,0],[x-t,y+t],[x+u,y-u]]){ const kk=n[0]+","+n[1]; if(!seen.has(kk)){ seen.add(kk); nf.add(kk); } } }
+    front=nf; d++; if(d>200) break; } return -1; }
+def("tl_pour","Переливания: наименьшее число действий",(r)=>{
+  const [a,b]=r.pick([[3,5],[4,7],[5,7],[5,8],[3,7],[4,9],[7,9],[5,9],[6,11],[7,10]]); const k=r.int(2,Math.max(a,b)-1); if(k===a||k===b) return null;
+  const ans=bfsMin(a,b,k); if(ans<4||ans>14) return null;
+  return {prompt:`Есть два сосуда вместимостью ${a} л и ${b} л и неограниченный запас воды. Разрешается: наполнить сосуд до краёв, вылить из сосуда всю воду, или перелить воду из одного сосуда в другой (пока не опустеет первый или не заполнится второй). За какое наименьшее число действий можно получить ровно ${k} л воды в одном из сосудов?`,ans,
+    hints:["Можно начать наполнять любой из двух сосудов. Одинаково ли число действий в обоих случаях?","Составьте цепочку состояний (сколько в первом, сколько во втором) и проследите её до нужного объёма в каждом из двух вариантов.","Сравните два пути и возьмите меньший. Проверьте, что в нём нет лишних действий."],
+    sol:[`Идём двумя путями: начинаем с наполнения сосуда ${a} л и с наполнения сосуда ${b} л, каждый раз повторяя один и тот же цикл действий.`,`Один путь получает ${k} л за ${ans} действий, другой — за большее число.`,`Наименьшее число действий: ${ans}.`],
+    trap:"Нельзя ограничиваться одним способом: порядок наполнения сосудов определяет длину пути. Один из путей может оказаться заметно короче, и чтобы найти минимум, нужно сравнить оба.",
+    chk:()=>levelMin(a,b,k)};
+});
+
+/* 3. Упорядочивание: число способов */
+function permsA(n){ const out=[]; const used=Array(n).fill(false); const cur=[]; (function go(){ if(cur.length===n){ out.push(cur.slice()); return; } for(let i=0;i<n;i++){ if(used[i]) continue; used[i]=true; cur.push(i); go(); cur.pop(); used[i]=false; } })(); return out; }
+function permsB(n){ const arr=[...Array(n).keys()]; const out=[]; (function heap(k){ if(k===1){ out.push(arr.slice()); return; } heap(k-1); for(let i=0;i<k-1;i++){ if(k%2===0){ [arr[i],arr[k-1]]=[arr[k-1],arr[i]]; } else { [arr[0],arr[k-1]]=[arr[k-1],arr[0]]; } heap(k-1); } })(n); return out; }
+def("tl_order","Упорядочивание: сколько способов",(r)=>{
+  const names=NM.slice(0,5); const cons=[]; const used=new Set();
+  const types=["before","notadj","notfirst","notlast","adj"];
+  for(let tries=0;tries<30&&cons.length<4;tries++){ const t=r.pick(types); const p=r.int(0,4); let q=r.int(0,4); if(q===p) continue; const k=t+p+(t==="notfirst"||t==="notlast"?"":"-"+q); if(used.has(k)) continue; used.add(k); cons.push({t,p,q}); }
+  if(cons.length<4) return null;
+  const test=(perm)=>{ const pos=[]; perm.forEach((who,i)=>pos[who]=i); for(const c of cons){ if(c.t==="before"&&!(pos[c.p]<pos[c.q])) return false; if(c.t==="notadj"&&Math.abs(pos[c.p]-pos[c.q])===1) return false; if(c.t==="notfirst"&&pos[c.p]===0) return false; if(c.t==="notlast"&&pos[c.p]===4) return false; if(c.t==="adj"&&Math.abs(pos[c.p]-pos[c.q])!==1) return false; } return true; };
+  const ans=permsA(5).filter(test).length; if(ans<3||ans>40) return null;
+  const txt=cons.map(c=>c.t==="before"?`${names[c.p]} стоит раньше ${names[c.q]}`:c.t==="notadj"?`${names[c.p]} и ${names[c.q]} не стоят рядом`:c.t==="adj"?`${names[c.p]} и ${names[c.q]} стоят рядом`:c.t==="notfirst"?`${names[c.p]} не первый`:`${names[c.p]} не последний`);
+  return {prompt:`Пятеро друзей — ${names.join(", ")} — встали в очередь друг за другом. Известно: ${txt.join("; ")}. Сколькими способами они могли встать?`,ans,
+    hints:["Выберите самое строгое условие и начните с него: сколько вариантов оно оставляет?","Разберите случаи по положению самого ограниченного человека. Не пропустите, что «рядом» и «не рядом» учитывают порядок внутри пары.","Для каждого случая проверьте все остальные условия и сложите результаты."],
+    sol:[`Условия: ${txt.join("; ")}.`,`Разбираем случаи по положению самого связанного условиями человека и проверяем остальные условия в каждом.`,`Всего подходящих расстановок: ${ans}.`],
+    trap:"Простое умножение вариантов не работает: условия связаны между собой. Надо разбирать случаи и проверять каждое условие, особенно «рядом» — там важен порядок внутри пары.",
+    chk:()=>permsB(5).filter(test).length};
+});
+
+/* 4. Кто что: таблица с единственным решением */
+def("tl_grid","Кто сколько собрал: условия",(r)=>{
+  const names=["Айдос","Берик","Саят","Ерлан"]; const pool=[]; while(pool.length<4){ const v=r.int(2,15); if(!pool.includes(v)) pool.push(v); } const truth=pool.slice();
+  const perms=permsA(4); const val=(perm,i)=>pool[perm[i]]; // perm[i] — индекс значения у человека i
+  const cl=[]; // кандидаты на условия, верные для truth
+  const T=(i)=>truth[i];
+  for(let i=0;i<4;i++){ for(let j=0;j<4;j++){ if(i===j) continue;
+    if(T(i)>T(j)) cl.push({txt:`${names[i]} собрал больше, чем ${names[j]}`,f:v=>v[i]>v[j]});
+    cl.push({txt:`${names[i]} и ${names[j]} вместе собрали ${T(i)+T(j)}`,f:v=>v[i]+v[j]===T(i)+T(j),sym:true});
+    if(T(i)>T(j)) cl.push({txt:`${names[i]} собрал на ${T(i)-T(j)} больше, чем ${names[j]}`,f:v=>v[i]-v[j]===T(i)-T(j)}); }
+    cl.push({txt:`${names[i]} собрал ${T(i)%2===0?"чётное":"нечётное"} число`,f:v=>(v[i]%2===0)===(T(i)%2===0)});
+    const other=pool.find(x=>x!==T(i)&&r.chance(0.7))||pool.find(x=>x!==T(i)); cl.push({txt:`${names[i]} собрал не ${other}`,f:v=>v[i]!==other}); }
+  const sh=cl.slice(); for(let i=sh.length-1;i>0;i--){ const j=r.int(0,i); [sh[i],sh[j]]=[sh[j],sh[i]]; }
+  const allVals=perms.map(p=>p.map(x=>pool[x]));
+  const sat=(vs,chosen)=>vs.filter(v=>chosen.every(c=>c.f(v)));
+  const chosen=[]; for(const c of sh){ if(chosen.some(x=>x.txt===c.txt)) continue; chosen.push(c); if(chosen.length>=4&&sat(allVals,chosen).length===1) break; if(chosen.length>=8) break; }
+  const s=sat(allVals,chosen); if(s.length!==1||chosen.length<4||chosen.length>7) return null;
+  const who=r.int(0,3); const ans=truth[who]; if(ans<2) return null;
+  return {prompt:`Четверо друзей — ${names.join(", ")} — собирали грибы, и у каждого получилось разное число грибов. Известно: ${chosen.map(c=>c.txt).join("; ")}. Сколько грибов собрал ${names[who]}?`,ans,
+    hints:["Сначала используйте самые определённые условия (сумму или разность). Какие пары чисел из них получаются?","Составьте таблицу «человек — возможные значения» и вычёркивайте значения, которые не подходят.","Когда у какого-то человека останется одно значение, используйте его, чтобы вычеркнуть значения у остальных."],
+    sol:[`Записываем условия: ${chosen.map(c=>c.txt).join("; ")}.`,`Методом исключения (таблицей) находим единственную расстановку: ${names.map((n,i)=>n+" — "+truth[i]).join(", ")}.`,`${names[who]} собрал ${ans}.`],
+    trap:"Условия работают вместе, а не по одному: каждое по отдельности оставляет много вариантов. Только после совместной проверки остаётся одно решение, и порядок применения условий важен.",
+    chk:()=>{ const sols=permsB(4).map(p=>p.map(x=>pool[x])).filter(v=>chosen.every(c=>c.f(v))); return sols.length===1?sols[0][who]:NaN; }};
+});
+
+/* 5. Кто виноват: ровно k верных высказываний */
+def("tl_culprit","Кто виноват: сколько говорят правду",(r)=>{
+  const n=r.pick([4,5]); const names=NM.slice(0,n); const k=r.pick([1,2]); const mk=()=>{ const t=r.int(0,2); const p=r.int(0,n-1); let q=r.int(0,n-1); if(q===p) q=(p+1)%n;
+    return t===0?{txt:`Это сделал ${names[p]}`,f:c=>c===p}:t===1?{txt:`Это сделал не ${names[p]}`,f:c=>c!==p}:{txt:`Это сделал ${names[p]} или ${names[q]}`,f:c=>c===p||c===q}; };
+  for(let tries=0;tries<300;tries++){ const stm=[]; for(let i=0;i<n;i++) stm.push(mk());
+    const cs=[]; for(let c=0;c<n;c++){ if(stm.filter(s=>s.f(c)).length===k) cs.push(c); } if(cs.length!==1) continue;
+    const cul=cs[0]; if(cul+1<2) continue; const lines=names.map((nm,i)=>`${nm}: «${stm[i].txt}»`);
+    return {prompt:`В классе разбили окно. Подозреваемые: ${names.map((x,i)=>(i+1)+") "+x).join(", ")}. Каждый сделал одно заявление: ${lines.join("; ")}. Известно, что ровно ${k===1?"одно":"два"} из ${n===4?"четырёх":"пяти"} заявлений ${k===1?"верно":"верны"}. Укажите номер виновного в списке.`,ans:cul+1,
+      hints:["Предположите, что виновен каждый из них по очереди. Сколько заявлений станут верными?","Не останавливайтесь на первом подходящем варианте: проверьте всех. Условие должно выполняться ровно для одного виновного.","Для каждого подозреваемого посчитайте число верных заявлений и сравните с "+k+"."],
+      sol:[`Перебираем виновного и считаем, сколько заявлений верно в каждом случае.`,`Ровно ${k} верное(ых) заявление получается только для одного подозреваемого.`,`Номер виновного: ${cul+1}.`],
+      trap:"Нельзя искать виновного по одному заявлению: условие «верно ровно k заявлений» проверяется только перебором всех вариантов, причём ответ должен быть единственным.",
+      chk:()=>{ const cc=[]; for(let c=0;c<n;c++){ let t=0; stm.forEach(s=>{ if(s.f(c)) t++; }); if(t===k) cc.push(c+1); } return cc.length===1?cc[0]:NaN; }}; }
+  return null;
+});
+
+/* 6. Круглый стол */
+def("tl_table","Рыцари и лжецы за круглым столом",(r)=>{
+  const N=r.int(6,12); const form=r.int(0,3); const goal=r.pick(["max","min"]);
+  const st=[`«Оба моих соседа — лжецы»`,`«Хотя бы один из моих соседей — рыцарь»`,`«Ровно один из моих соседей — лжец»`,`«Мои соседи одного типа (оба рыцари или оба лжецы)»`][form];
+  const truth=(kn,i)=>{ const l=kn[(i+N-1)%N], rr=kn[(i+1)%N]; if(form===0) return !l&&!rr; if(form===1) return !!l||!!rr; if(form===2) return (!l)!==(!rr); return l===rr; };
+  const set=[]; for(const kn of bits(N)){ let ok=true; for(let i=0;i<N;i++){ if(truth(kn,i)!==!!kn[i]){ ok=false; break; } } if(ok) set.push(kn.reduce((a,b)=>a+b,0)); }
+  if(!set.length) return null; const ans=goal==="max"?Math.max(...set):Math.min(...set); if(ans<2) return null;
+  return {prompt:`За круглым столом сидят ${N} жителей острова рыцарей и лжецов. Каждый сказал: ${st}. Какое ${goal==="max"?"наибольшее":"наименьшее"} число рыцарей могло сидеть за столом?`,ans,
+    hints:["Сначала выясните, могут ли рыцари сидеть рядом. Что для этого нужно проверить в слове рыцаря?","Рассмотрите, как могут чередоваться рыцари и лжецы. Какие шаблоны рассадки согласуются со словами каждого?","Проверьте, подходит ли шаблон для данного числа мест (особенно если число мест не делится на длину шаблона), и подсчитайте рыцарей."],
+    sol:[`Разбираем возможные рассадки, согласованные со словами каждого: у рыцаря слова истинны, у лжеца — ложны.`,`Допустимые варианты для ${N} мест: число рыцарей может принимать значения ${[...new Set(set)].sort((a,b)=>a-b).join(", ")}.`,`${goal==="max"?"Наибольшее":"Наименьшее"}: ${ans}.`],
+    trap:"Для круглого стола важно, что соседей двое и последний замыкается на первого. Подходящая «схема» рассадки может не складываться для некоторого числа мест, поэтому в ответе не всегда получается «красивое» число, и перебор нужно доводить до конца.",
+    chk:()=>{ let best=goal==="max"?-1:99; for(const kn of bits(N)){ let ok=true; for(let i=0;i<N&&ok;i++){ if(truth(kn,i)!==!!kn[i]) ok=false; } if(ok){ const c=kn.reduce((a,b)=>a+b,0); best=goal==="max"?Math.max(best,c):Math.min(best,c); } } return best; }};
+});
+
+/* 7. Жена хозяина (рукопожатия) */
+def("tl_hostess","Рукопожатия: жена хозяина",(r)=>{
+  const n=r.int(4,9); const ph=r.int(0,1);
+  const ans=n-1;
+  return {prompt:`На вечере собрались ${n} ${n===4?"супружеские пары":"супружеских пар"} (включая хозяев). Некоторые гости обменялись рукопожатиями. Никто не жал руку себе и своему супругу (супруге), и никто не жал руку одному человеку дважды. ${ph===0?"Хозяин":"Хозяин вечера"} опросил всех остальных и получил ${2*n-1} разных ответов на вопрос «Сколько рукопожатий ты сделал?» — то есть все числа от 0 до ${2*n-2}. Сколько рукопожатий сделала жена хозяина?`,ans,
+    hints:["Кто мог сделать "+(2*n-2)+" рукопожатий? Сколько всего людей, кроме него самого и его супруга (супруги)?","Тот, кто пожал "+(2*n-2)+" рук, был знаком со всеми, кроме одного человека. Кто этот человек и сколько рукопожатий у него?","Уберите эту пару и повторите рассуждение для оставшихся: наибольшее и наименьшее число рукопожатий снова образуют пару. Что остаётся в конце?"],
+    sol:[`Участников, кроме хозяина, ${2*n-1}; числа от 0 до ${2*n-2}. Человек с ${2*n-2} рукопожатиями пожал руки всем, кроме своего супруга, а супруг — тот, у кого 0.`,`Убираем эту пару и рассуждаем так же дальше: пары получаются «${2*n-2} и 0», «${2*n-3} и 1», …`,`Без пары остаётся человек с ${n-1} рукопожатиями — это жена хозяина.`],
+    trap:"Хозяин не включает себя в опрос, и пары получаются «наибольшее + наименьшее число». Нельзя сразу угадывать, надо последовательно убирать пары, пока не останется единственное число, не имеющее пары.",
+    chk:()=>{ let lo=0, hi=2*n-2; while(lo<hi){ lo++; hi--; } return lo; }};
+});
+
+/* 8. Турнир: ничьи */
+def("tl_tourney","Турнир: сколько ничьих",(r)=>{
+  const N=r.int(5,10); const M=N*(N-1)/2; const d=r.int(2,Math.max(3,M-3)); const T=3*(M-d)+2*d; if(d>=M) return null;
+  return {prompt:`В турнире участвуют ${N} команд, каждая сыграла с каждой по одному разу. За победу команда получает 3 очка, за ничью — 1 очко, за поражение — 0. В итоге все команды вместе набрали ${T} очков. Сколько матчей закончилось вничью?`,ans:d,
+    hints:["Сколько всего матчей было сыграно? Сколько очков получают обе команды вместе в матче с победителем и в матче с ничьей?","Пусть w матчей закончились победой одной из команд, а d — ничьей. Какой может быть сумма очков, выраженная через w и d?","Составьте два уравнения: w + d = число матчей и 3w + 2d = всего очков."],
+    sol:[`Матчей: ${N}·${N-1}/2 = ${M}. В матче с победителем команды вместе получают 3 очка, в матче с ничьей — 2.`,`Если ничьих d, то очков ${3*M} ${MN} d = ${T}.`,`d = ${3*M-T}.`],
+    trap:"Не нужно разбираться, какая команда сколько набрала: итоговая сумма зависит только от числа ничьих. Матч с победителем даёт 3 очка на двоих, а ничья — 2.",
+    chk:()=>{ for(let w=0;w<=M;w++){ if(3*w+2*(M-w)===T) return M-w; } return NaN; }};
+});
+
+/* 9. Случайный остров: единственный вариант */
+def("tl_islanders","Рыцари и лжецы: единственная рассадка",(r)=>{
+  const N=r.int(4,6); const nm=NM.slice(0,N); const sts=[];
+  const mk=(i)=>{ const t=r.int(0,4); const p=(()=>{ let x=r.int(0,N-1); return x===i?(i+1)%N:x; })(); let q=r.int(0,N-1); if(q===p||q===i) q=[...Array(N).keys()].find(x=>x!==i&&x!==p); const k=r.int(1,N-1);
+    if(t===0) return {txt:`${nm[p]} — лжец`,f:a=>!a[p]};
+    if(t===1) return {txt:`${nm[p]} — рыцарь`,f:a=>!!a[p]};
+    if(t===2) return {txt:`среди ${nm[p]} и ${nm[q]} ровно один лжец`,f:a=>(!a[p])!==(!a[q])};
+    if(t===3) return {txt:`${nm[p]} и ${nm[q]} — одного типа`,f:a=>a[p]===a[q]};
+    return {txt:`среди нас ровно ${k} ${k===1?"рыцарь":k<5?"рыцаря":"рыцарей"}`,f:a=>a.reduce((s,x)=>s+x,0)===k}; };
+  const all=bits(N);
+  for(let tries=0;tries<300;tries++){ const stm=[]; for(let i=0;i<N;i++) stm.push(mk(i));
+    const sol=all.filter(a=>stm.every((s,i)=>s.f(a)===!!a[i])); if(sol.length!==1) continue; const kn=sol[0].reduce((x,y)=>x+y,0); if(kn<2) continue;
+    return {prompt:`На острове живут рыцари (всегда говорят правду) и лжецы (всегда лгут). Встретились ${N} ${N===4?"жителя":"жителей"} и сказали: ${nm.map((x,i)=>x+": «"+stm[i].txt[0].toUpperCase()+stm[i].txt.slice(1)+"»").join("; ")}. Сколько среди них рыцарей?`,ans:kn,
+      hints:["Начните с высказывания, которое сразу связывает двух людей, или с высказывания о числе рыцарей. Что произойдёт, если предположить, что говорящий — рыцарь?","Выберите одного человека и рассмотрите два случая: он рыцарь и он лжец. К какому противоречию приводит каждый?","Когда определился один человек, определите остальных по цепочке и проверьте все высказывания."],
+      sol:[`Предполагаем тип одного из жителей и проверяем, согласуются ли с этим слова остальных.`,`Только одна расстановка не противоречит ни одному высказыванию.`,`В ней рыцарей ${kn}.`],
+      trap:"Нельзя верить высказываниям без проверки: каждое надо рассматривать как истинное для рыцаря и как ложное для лжеца. Решение единственное, но найти его можно только перебором с проверкой всех слов.",
+      chk:()=>{ const s2=bits(N).filter(a=>stm.every((s,i)=>s.f(a)===!!a[i])); return s2.length===1?s2[0].reduce((x,y)=>x+y,0):NaN; }}; }
+  return null;
+});
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
 /* ===== FM v25: позиции класса, тематические самостоятельные задачи, репетитор (уровень A, без модели) ===== */
 (function(G){
 "use strict";
@@ -14748,8 +14907,34 @@ if(IND){
   };
   const _rec=IND.record;
   if(_rec) IND.record=function(subj){ try{ const it=window.tasks()[S.i]; if(it&&it.trap) return; }catch(e){}
-    try{ const all=lget("fm_ind",{}); if(!all[subj]){ all[subj]={step:this.step(subj),up:0,down:0,n:0,ok:0,at:Date.now()}; lset("fm_ind",all); } }catch(e){}
+    try{ const all=lget("fm_ind",{}); if(subj!=="logic"&&!all[subj]){ all[subj]={step:this.step(subj),up:0,down:0,n:0,ok:0,at:Date.now()}; lset("fm_ind",all); } }catch(e){}
     return _rec.apply(this,arguments); };
+})();
+
+/* ---------- логика: 2 из 4 задач дня — с подвохом (стиль РФМШ) ---------- */
+(function(){
+  if(!IND) return;
+  const _tk=window.tasks;
+  window.tasks=function(){
+    const set=_tk.apply(this,arguments);
+    try{
+      if(whoKey()!=="chingiz"||subjKey()!=="logic"||!set||set.length<4||set._tr||set.some(x=>x.trap)) return set;
+      set._tr=true; if((S.results||[]).length>0) return set;
+      const pool=IND.GENS.filter(g=>g.subj==="logic"&&g.step===6); if(!pool.length) return set;
+      const dateIso=isoDate(S.y,S.m,S.d); const R=G.FM.RNG("chingiz|ltrap|"+dateIso);
+      let log=[]; try{ log=(JSON.parse(localStorage.getItem("fm_log")||"{}").chingiz||[]); }catch(e){}
+      const used=log.filter(x=>x.ind===1&&x.subject==="logic").slice(-20).map(x=>x.topic);
+      const day=[]; const items=[];
+      for(let k=0;k<2;k++){
+        const fresh=pool.filter(g=>!used.includes(g.topic)&&!day.includes(g.topic)); const p2=fresh.length?fresh:pool.filter(g=>!day.includes(g.topic));
+        for(let t=0;t<10;t++){ const g=R.pick(p2.length?p2:pool); let x=null; for(let i=0;i<30&&!x;i++){ try{ x=g.make(R); }catch(e){ x=null; } } if(x){ const a=String(x.ans); items.push({type:"input",topic:g.topic,prompt:x.prompt,answer:a,check:{kind:"num",ref:a},hints:x.hints,solution:x.sol.concat(["Ответ: "+a+".","⚠ Ловушка: "+x.trap]),lv:2,slot:"cur",indep:true,trap:true,step:3,gid:g.id,unit:"trap_logic"}); day.push(g.topic); break; } }
+      }
+      if(items.length<2) return set;
+      set.splice(set.length-2,2,items[0],items[1]);
+      try{ if(S._setKey) localStorage.setItem("fm_set|"+S._setKey,JSON.stringify(set)); }catch(e){}
+    }catch(e){ try{ console.error("fm25 ltrap",e); }catch(_){} }
+    return set;
+  };
 })();
 
 /* теги тем у прежних шаблонов самостоятельных задач */
