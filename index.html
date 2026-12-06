@@ -569,7 +569,7 @@ const S = {
   i:0, points:0, streak:0, hint:false, results:[], pick:null, checked:false, ok:false,
   y:_n.getFullYear(), m:_n.getMonth()+1, d:_n.getDate(),
   view:"home",
-  levels: Object.assign({chingiz:2,tamina:2,chingiz_eng:2,tamina_eng:2,chingiz_hist:2,tamina_hist:2,chingiz_geo:2,chingiz_phys:2,chingiz_chem:2,chingiz_bio:2}, loadLevels()),
+  levels: Object.assign({chingiz:3,chingiz_math:3,tamina:2,chingiz_eng:2,tamina_eng:2,chingiz_hist:2,tamina_hist:2,chingiz_geo:3,chingiz_phys:3,chingiz_chem:2,chingiz_bio:2}, loadLevels()),
   clock: nowClock()
 };
 if(!window._fmClock){
@@ -12838,7 +12838,7 @@ L(2,"l2_stars","Разбиения",(r)=>{
   let c=0; const rec=(i,rem)=>{ if(i===k-1){ if(rem>=1) c++; return; } for(let x=1;x<=rem-(k-1-i);x++) rec(i+1,rem-x); };
   return {prompt:`Сколькими способами можно разложить ${m} одинаковых яблок по ${k} различным корзинам так, чтобы в каждой корзине было хотя бы одно яблоко?`,ans:C(m-1,k-1),
     hints:["Положите по одному яблоку в каждую корзину. Сколько яблок осталось раздать и можно ли теперь оставлять корзины пустыми?","Представьте оставшиеся яблоки в ряд и поставьте перегородки между корзинами."],
-    sol:[`Сначала по одному яблоку в корзины, останется ${m-k}.`,`Раздаём ${m-k} яблок по ${k} корзинам без ограничений: C(${m-k+k-1}, ${k-1}) = C(${m-1}, ${k-1}) = ${C(m-1,k-1)}.`],
+    sol:[`Сначала по одному яблоку в корзины, останется ${m-k}.`,`Раздаём оставшиеся ${m-k} ${pl(m-k,'яблоко','яблока','яблок')} по ${k} корзинам без ограничений: C(${m-k+k-1}, ${k-1}) = C(${m-1}, ${k-1}) = ${C(m-1,k-1)}.`],
     chk:()=>{ let q=0; const rr=(i,rem)=>{ if(i===k-1){ if(rem>=1) q++; return; } for(let x=1;x<rem;x++) rr(i+1,rem-x); }; rr(0,m); return q; }};
 });
 
@@ -14157,6 +14157,30 @@ function schedule(key,units,i0,at,now){
 }
 window.FM_AUTOPOS=function(c,i,at){ try{ if(!AUTO[c.key]||!at) return i; return schedule(c.key,c.units,i,at,Date.now()); }catch(e){ return i; } };
 G.FM_SCHEDULE={schedule,teachDays,AUTO,YEAR_END};
+
+/* ---------- 11. согласование числительных с существительными (шаблонные тексты) ---------- */
+const NOUNS=[["книга","книги","книг"],["тетрадь","тетради","тетрадей"],["ручка","ручки","ручек"],["карандаш","карандаша","карандашей"],["кисточка","кисточки","кисточек"],["альбом","альбома","альбомов"],["ряд","ряда","рядов"],["яблоко","яблока","яблок"],["конфета","конфеты","конфет"],["марка","марки","марок"],["мяч","мяча","мячей"],["корзина","корзины","корзин"],["монета","монеты","монет"],["страница","страницы","страниц"],["куст","куста","кустов"],["раз","раза","раз"]];
+const STRICT={"ряд":1,"раз":1};
+const FORM={}; NOUNS.forEach(n=>n.forEach(f=>{ (FORM[f]=FORM[f]||[]).push(n); }));
+const NRE=new RegExp("(?<![\\d/.,])(\\d+)(?![\\d/.,])(\\s+одинаков(?:ых|ые))?(\\s+)("+Object.keys(FORM).sort((a,b)=>b.length-a.length).join("|")+")(?![а-яё])","g");
+function fixNum(str){
+  if(typeof str!=="string"||!str) return str;
+  return str.replace(NRE,(m,num,adj,sp,w)=>{
+    const n=parseInt(num,10); const ns=FORM[w]; let ent=ns.find(x=>x.indexOf(w)>=0); if(!ent) return m;
+    const m10=n%10,m100=n%100; const k=(m10===1&&m100!==11)?0:(m10>=2&&m10<=4&&(m100<12||m100>14))?1:2;
+    let nw=ent[k]; if(k===1&&ent[2]===w&&!STRICT[ent[0]]) nw=w;   // «из 2 тетрадей»: не трогаем родительный
+    if(ent[0]==="раз") nw=k===1?"раза":"раз";
+    let a=adj||""; if(a){ a=a.replace(/ых|ые/,k===1?"ые":"ых"); if(k===0) a=adj; }
+    return num+a+sp+nw;
+  });
+}
+function fixItem(it){ if(!it||it._n25) return; it._n25=1;
+  if(it.prompt) it.prompt=fixNum(it.prompt);
+  if(it.hints) it.hints=it.hints.map(fixNum);
+  if(it.solution) it.solution=it.solution.map(fixNum); }
+const _t25=window.tasks;
+window.tasks=function(){ const set=_t25(); try{ if(set&&set.forEach) set.forEach(fixItem); }catch(e){} return set; };
+G.FM_FIXNUM=fixNum;
 G.FM_TUTOR={open:openTutor,diagnose,migratePos};
 })(typeof window!=="undefined"?window:globalThis);
 
