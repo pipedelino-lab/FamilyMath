@@ -13639,7 +13639,7 @@ function state(){ const all=LS.get("fm_ind",{}); const s=all.logic||(all.logic={
 function save(all){ LS.set("fm_ind",all); }
 
 /* диагностика: 8 задач (2 сессии по 4: ступени 1,2,3,4). Старт: ≤2→1, 3–4→2, 5–6→3, 7–8→4 */
-function diagStep(ok){ return ok<=2?1:ok<=4?2:ok<=6?3:4; }
+function diagStep(ok){ return Math.max(2,ok<=2?1:ok<=4?2:ok<=6?3:4); }
 
 const _rec=IND.record.bind(IND);
 IND.record=function(subj,ok,hinted){
@@ -13651,18 +13651,18 @@ IND.record=function(subj,ok,hinted){
     s.hist.push(good?1:0); if(s.hist.length>12) s.hist=s.hist.slice(-12);
     const last8=s.hist.slice(-8), last6=s.hist.slice(-6);
     if(last8.length>=8&&last8.reduce((a,b)=>a+b,0)>=6&&s.step<4){ s.step++; s.hist=[]; }
-    else if(last6.length>=6&&last6.reduce((a,b)=>a+b,0)<=2&&s.step>1){ s.step--; s.hist=[]; }
+    else if(last6.length>=6&&last6.reduce((a,b)=>a+b,0)<=2&&s.step>2){ s.step--; s.hist=[]; }
   }
   s.up=s.hist.length; s.down=0; s.at=Date.now(); all.logic=s; save(all); return s;
 };
 const _step=IND.step.bind(IND);
-IND.step=function(subj){ if(subj!=="logic") return _step(subj); const {s}=state(); return s.step||1; };
+IND.step=function(subj){ if(subj!=="logic") return _step(subj); const {s}=state(); return Math.max(2,s.step||2); };
 
 function buildSession(who,dateIso){
   const R=G.FM.RNG(who+"|logic|"+dateIso); const {all,s}=state(); const items=[]; const usedTopics=new Set(); const usedG=new Set(s.used||[]);
   const all4=logicGens();
-  const plan=[]; if(!s.diag.done){ [1,2,3,4].forEach(x=>plan.push(x)); }
-  else { const st=s.step||1; const recent=s.hist.slice(-8); const strong=recent.length>=6&&recent.reduce((a,b)=>a+b,0)/recent.length>=0.75; plan.push(st,st,st,(strong&&st<4)?st+1:(st>1&&R.chance(0.4)?st-1:st)); }
+  const plan=[]; if(!s.diag.done){ [2,3,3,4].forEach(x=>plan.push(x)); }
+  else { const st=Math.max(2,s.step||2); plan.push(st,Math.min(4,st+1),st,st); }
   plan.forEach(step=>{
     let pool=all4.filter(g=>g.step===step&&!usedTopics.has(g.topic)&&!usedG.has(g.id));
     if(!pool.length) pool=all4.filter(g=>g.step===step&&!usedG.has(g.id)&&!items.some(i=>i.gid===g.id));
@@ -14746,7 +14746,7 @@ def("tl_culprit","Кто виноват: сколько говорят прав�
 
 /* 6. Круглый стол */
 def("tl_table","Рыцари и лжецы за круглым столом",(r)=>{
-  const N=r.int(6,12); const form=r.int(0,3); const goal=r.pick(["max","min"]);
+  const N=r.int(6,12); const form=r.int(0,3); const goal0=r.pick(["max","min"]); const goal=(form===1||form===3)?"min":goal0;
   const st=[`«Оба моих соседа — лжецы»`,`«Хотя бы один из моих соседей — рыцарь»`,`«Ровно один из моих соседей — лжец»`,`«Мои соседи одного типа (оба рыцари или оба лжецы)»`][form];
   const truth=(kn,i)=>{ const l=kn[(i+N-1)%N], rr=kn[(i+1)%N]; if(form===0) return !l&&!rr; if(form===1) return !!l||!!rr; if(form===2) return (!l)!==(!rr); return l===rr; };
   const set=[]; for(const kn of bits(N)){ let ok=true; for(let i=0;i<N;i++){ if(truth(kn,i)!==!!kn[i]){ ok=false; break; } } if(ok) set.push(kn.reduce((a,b)=>a+b,0)); }
@@ -14797,6 +14797,120 @@ def("tl_islanders","Рыцари и лжецы: единственная рас�
       trap:"Нельзя верить высказываниям без проверки: каждое надо рассматривать как истинное для рыцаря и как ложное для лжеца. Решение единственное, но найти его можно только перебором с проверкой всех слов.",
       chk:()=>{ const s2=bits(N).filter(a=>stm.every((s,i)=>s.f(a)===!!a[i])); return s2.length===1?s2[0].reduce((x,y)=>x+y,0):NaN; }}; }
   return null;
+});
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ===== FM_IND v36: логика с подвохом — новые типы (Дирихле, инвариант, взвешивания, игра, доминошки, включения-исключения, Фробениус, антицепь делимости, лампочки) ===== */
+(function(G){
+"use strict";
+const IND=G.FM_IND; if(!IND) return;
+const MN="−";
+function def(id,topic,make){ IND.GENS.push({subj:"logic",step:6,id,topic,tag:null,make}); }
+const plr=(n,a,b,c)=>{ const m=n%100,k=n%10; return (m>=11&&m<=14)?c:(k===1?a:(k>=2&&k<=4?b:c)); };
+
+/* 1. Принцип Дирихле с «малыми» группами */
+def("tl_dir","Принцип Дирихле: гарантированно k одного цвета",(r)=>{
+  const k=r.int(3,6); const m=r.int(3,5); const cols=["красных","синих","зелёных","жёлтых","белых"].slice(0,m);
+  const cnt=cols.map(()=>r.int(2,14)); const small=cnt.filter(c=>c<k-1).length; if(small<1) return null; if(cnt.every(c=>c>=k)) return null;
+  const ans=cnt.reduce((s,c)=>s+Math.min(c,k-1),0)+1; const tot=cnt.reduce((s,c)=>s+c,0); if(ans<8||ans>tot||!cnt.some(c=>c>=k)) return null;
+  return {prompt:`В мешке лежат шары: ${cnt.map((c,i)=>c+" "+cols[i]).join(", ")}. Какое наименьшее число шаров нужно вынуть, не глядя, чтобы среди них гарантированно оказалось ${k} шара(ов) одного цвета?`.replace("шара(ов)",k<5?"шара":"шаров"),ans,
+    hints:["Представьте самый неудачный случай: вы вытаскиваете как можно больше шаров, не получая k одного цвета. Сколько шаров каждого цвета можно взять в этом случае?","Если шаров какого-то цвета меньше k − 1, вы можете взять их все. Прибавьте ещё один шар."],
+    sol:[`Худший случай: из каждого цвета берём не больше ${k-1} шаров (или все, если их меньше): ${cnt.map(c=>Math.min(c,k-1)).join(" + ")} = ${ans-1}.`,`Следующий шар обязательно даёт ${k} одного цвета: ${ans}.`],
+    trap:`Нельзя брать ${k-1} из каждого цвета, если какого-то цвета меньше ${k-1}: его просто не хватит.`,
+    chk:()=>{ let worst=0; cnt.forEach(c=>{ worst+=Math.min(c,k-1); }); return worst+1; }};
+});
+
+/* 2. Инвариант: заменяем два числа a, b на a + b − 1 */
+def("tl_merge","Инвариант: какое число останется",(r)=>{
+  const n=r.int(6,16); const c=r.pick([1,2,3]); // заменяем a,b на a+b−c
+  const nums=[]; for(let i=1;i<=n;i++) nums.push(i);
+  const ans=n*(n+1)/2-(n-1)*c; if(ans<12) return null;
+  return {prompt:`На доске записаны числа 1, 2, …, ${n}. За один ход разрешается стереть любые два числа a и b и записать вместо них число a + b ${MN} ${c}. После ${n-1} ходов на доске останется одно число. Чему оно равно?`,ans,
+    hints:["Попробуйте найти величину, которая не меняется при каждом ходе. Как изменяется сумма всех чисел за один ход?","Сумма уменьшается на одно и то же число при каждом ходе. Сколько ходов будет сделано?"],
+    sol:[`При каждом ходе сумма уменьшается ровно на ${c} (стёрли a + b, записали a + b ${MN} ${c}).`,`Начальная сумма ${n*(n+1)/2}, ходов ${n-1}, итог ${n*(n+1)/2} ${MN} ${n-1}·${c} = ${ans}.`],
+    trap:"Результат не зависит от порядка ходов. Искать выгодный порядок бессмысленно — достаточно заметить инвариант.",
+    chk:()=>{ const a=nums.slice(); while(a.length>1){ const x=a.pop(), y=a.pop(); a.push(x+y-c); } return a[0]; }};
+});
+
+/* 3. Взвешивания */
+def("tl_weigh","Взвешивания: фальшивая монета",(r)=>{
+  const N=r.pick([10,20,28,30,50,60,80,100,200,300]); let w=0,cap=1; while(cap<N){ cap*=3; w++; }
+  return {prompt:`Среди ${N} одинаковых на вид монет одна фальшивая (она легче настоящих). Какое наименьшее число взвешиваний на чашечных весах без гирь гарантирует нахождение фальшивой монеты?`,ans:w,
+    hints:["Сколько исходов у одного взвешивания на чашечных весах?","Одно взвешивание делит монеты на 3 группы (левая, правая, не на весах). Сколько монет можно «разобрать» за k взвешиваний?"],
+    sol:[`Одно взвешивание даёт 3 исхода, k взвешиваний различают 3^k монет.`,`Нужно 3^k ≥ ${N}, наименьшее k = ${w}.`],
+    trap:"Делить монеты пополам нельзя — это тратит один из трёх исходов взвешивания. Надо делить на три группы.",
+    chk:()=>{ let k=0; while(Math.pow(3,k)<N) k++; return k; }};
+});
+
+/* 4. Игра: сколько начальных позиций выигрывает второй игрок */
+def("tl_game","Игра с камнями: проигрышные позиции",(r)=>{
+  const k=r.int(3,8); const M=r.pick([60,80,100,120,150,200]); const ans=Math.floor(M/(k+1)); if(ans<8) return null;
+  return {prompt:`Двое по очереди берут камни из кучи: за один ход можно взять от 1 до ${k} камней. Выигрывает тот, кто возьмёт последний камень. Для скольких значений начального числа камней N от 1 до ${M} выигрывает второй игрок при правильной игре обоих?`,ans,
+    hints:["Определите, при каких N игрок, который ходит, проигрывает. Начните с маленьких N: 1, 2, …","Если число камней кратно k + 1, любой ход можно «дополнить» ответным до k + 1. Сколько таких N в диапазоне?"],
+    sol:[`Позиция проигрышна для того, кто ходит, когда N кратно ${k+1}: на любой его ход можно ответить так, чтобы убрать вместе ${k+1} камней.`,`Таких N от 1 до ${M}: [${M}/${k+1}] = ${ans}.`],
+    trap:"Выигрывает второй игрок не при чётном N или N = k + 1, а только когда N кратно k + 1.",
+    chk:()=>{ const win=new Array(M+1).fill(false); for(let n=1;n<=M;n++){ let w=false; for(let t=1;t<=Math.min(k,n);t++) if(!win[n-t]) w=true; win[n]=w; } let c=0; for(let n=1;n<=M;n++) if(!win[n]) c++; return c; }};
+});
+
+/* 5. Доминошки на доске с вырезанными клетками */
+function maxDom(n,m,cut){ const cells=[],id={}; for(let i=0;i<n;i++) for(let j=0;j<m;j++){ if(cut.some(c=>c[0]===i&&c[1]===j)) continue; id[i+","+j]=cells.length; cells.push([i,j]); }
+  const black=cells.filter(c=>(c[0]+c[1])%2===0), match={}; let res=0;
+  const tryK=(u,seen)=>{ const [i,j]=u; for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){ const v=(i+di)+","+(j+dj); if(id[v]==null||seen[v]) continue; seen[v]=1; if(match[v]==null||tryK(match[v],seen)){ match[v]=u; return true; } } return false; };
+  for(const u of black){ if(tryK(u,{})) res++; } return res; }
+def("tl_domino","Доминошки: максимальное число",(r)=>{
+  const n=r.int(5,8), m=r.int(5,8); const form=r.int(0,1); let cut;
+  if(form===0) cut=[[0,0],[n-1,m-1]]; else cut=[[0,0],[0,m-1],[n-1,0]];
+  const cells=n*m-cut.length; const A=[],B=[]; for(let i=0;i<n;i++) for(let j=0;j<m;j++){ if(cut.some(c=>c[0]===i&&c[1]===j)) continue; ((i+j)%2===0?A:B).push(1); }
+  const ans=Math.min(A.length,B.length); if(Math.floor(cells/2)===ans) return null; if(ans<12) return null;
+  return {prompt:`Из клетчатой доски ${n}×${m} вырезали ${cut.length===2?"две противоположные угловые клетки":"три угловые клетки"}. Какое наибольшее число доминошек 1×2 можно уложить на оставшиеся клетки без наложений?`,ans,
+    hints:["Раскрасьте доску в шахматном порядке. Сколько клеток каждого цвета осталось?","Каждая доминошка закрывает одну клетку каждого цвета. Чему тогда равно наибольшее число доминошек?"],
+    sol:[`При шахматной раскраске каждая доминошка покрывает чёрную и белую клетки. После вырезания клеток одного цвета останется ${A.length} и ${B.length}.`,`Доминошек не больше ${ans} (меньшего из чисел); укладка с таким числом существует.`],
+    trap:`Просто делить количество клеток пополам (${Math.floor(cells/2)}) нельзя: из-за раскраски клеток одного цвета меньше.`,
+    chk:()=>maxDom(n,m,cut)};
+});
+
+/* 6. Включения и исключения: наименьшее число «всё любят» */
+def("tl_incl","Наименьшее пересечение трёх групп",(r)=>{
+  const N=r.int(24,60); const a=r.int(Math.ceil(N*0.7),N-2), b=r.int(Math.ceil(N*0.7),N-2), c=r.int(Math.ceil(N*0.7),N-2); const ans=a+b+c-2*N; if(ans<5) return null;
+  return {prompt:`В классе ${N} ${plr(N,"ученик","ученика","учеников")}. Математику любят ${a} из них, физику — ${b}, химию — ${c}. Какое наименьшее число учеников может любить все три предмета?`,ans,
+    hints:["Посчитайте, сколько учеников НЕ любят каждый предмет. Какое наибольшее число учеников может не любить хотя бы один предмет?","Те, кто не любит хотя бы один, не входят в искомую группу. Вычтите их наибольшее число из N."],
+    sol:[`Не любят: ${N-a}, ${N-b}, ${N-c} учеников. Не любят хотя бы один предмет — не более ${N-a} + ${N-b} + ${N-c} = ${3*N-a-b-c}.`,`Любят все три не менее ${N} ${MN} ${3*N-a-b-c} = ${ans}.`],
+    trap:"Нельзя брать наименьшее из чисел: ответ нужно получать из числа тех, кто НЕ любит, и он может быть и больше, чем в любой попытке «угадать».",
+    chk:()=>{ const out=Math.min(N,(N-a)+(N-b)+(N-c)); return N-out; }};
+});
+
+/* 7. Наибольшая сумма, которую нельзя выплатить (Фробениус) */
+def("tl_frob","Какую сумму нельзя выплатить",(r)=>{
+  const a=r.pick([3,4,5,6,7,8,9]), b=r.pick([5,7,8,9,10,11,12,13]); if(a>=b||gcdi(a,b)!==1) return null; const ans=a*b-a-b; if(ans<12) return null;
+  return {prompt:`В кассе есть только монеты по ${a} и ${b} тенге (в любом количестве). Какую наибольшую сумму в тенге нельзя выплатить без сдачи?`,ans,
+    hints:["Выпишите несколько сумм, которые можно выплатить, и найдите, начиная с какой суммы все последующие тоже выплачиваются.","Если подряд выплачиваются столько сумм, какова минимальная монета, то дальше можно добавлять монету. Найдите наибольший пропуск."],
+    sol:[`Суммы вида ${a}x + ${b}y. Начиная с некоторого числа выплачиваются все суммы подряд.`,`Наибольшая невыплачиваемая сумма равна ${a}·${b} ${MN} ${a} ${MN} ${b} = ${ans}.`],
+    trap:"Ответ не равен произведению монет и не равен наименьшему общему кратному: нужна именно последняя «дырка».",
+    chk:()=>{ const ok=new Array(a*b+5).fill(false); ok[0]=true; for(let s=1;s<ok.length;s++){ if(s>=a&&ok[s-a]) ok[s]=true; if(s>=b&&ok[s-b]) ok[s]=true; } for(let s=ok.length-1;s>=0;s--) if(!ok[s]) return s; return -1; }};
+});
+function gcdi(a,b){ return b?gcdi(b,a%b):a; }
+
+const DIVC={};
+/* 8. Делимость: наименьший набор с гарантированной парой */
+def("tl_divp","Числа и делимость: гарантированная пара",(r)=>{
+  const N=r.pick([12,14,16,18]); const ans=Math.floor(N/2)+1;
+  return {prompt:`Из чисел 1, 2, …, ${N} выбирают несколько. Какое наименьшее количество чисел надо выбрать, чтобы среди них гарантированно нашлись два, одно из которых делится на другое?`,ans,
+    hints:["Какое наибольшее число чисел можно выбрать так, чтобы ни одно не делилось на другое? Подумайте про числа из второй половины ряда.","Разбейте числа на цепочки вида m, 2m, 4m, … где m нечётное. Сколько таких цепочек?"],
+    sol:[`Разобьём числа на цепочки вида m·2^k с нечётным m: в одной цепочке любые два числа дают пару с делимостью. Цепочек ${Math.ceil(N/2)} (по числу нечётных m).`,`Наибольший «безпарный» набор — ${Math.ceil(N/2)} чисел, значит достаточно ${ans}.`],
+    trap:"Нельзя просто брать половину чисел: набор из чисел второй половины ряда не содержит пар с делимостью, поэтому половины недостаточно.",
+    chk:()=>{ if(DIVC[N]!=null) return DIVC[N]+1; let best=0; for(let mask=1;mask<(1<<N);mask++){ let cnt=0,t=mask; while(t){ cnt+=t&1; t>>=1; } if(cnt<=best) continue; let ok=true; for(let i=1;i<=N&&ok;i++){ if(!((mask>>(i-1))&1)) continue; for(let j=2*i;j<=N;j+=i) if((mask>>(j-1))&1){ ok=false; break; } } if(ok) best=cnt; } DIVC[N]=best; return best+1; }};
+});
+
+/* 9. Лампочки */
+def("tl_lamps","Лампочки и делители",(r)=>{
+  const N=r.int(120,700); const ans=Math.floor(Math.sqrt(N));
+  return {prompt:`В ряд расположены ${N} ${plr(N,"лампочка","лампочки","лампочек")}, сначала все выключены. Первый человек нажимает выключатель каждой лампочки, второй — каждой второй, третий — каждой третьей и так далее, ${N}-й нажимает только ${N}-ю. Сколько лампочек будут гореть в конце?`,ans,
+    hints:["Сколько раз будет нажат выключатель лампочки с номером n? От чего это зависит?","Лампочка горит, если число нажатий нечётно. У каких чисел нечётное число делителей?"],
+    sol:[`Лампочку с номером n нажимают столько раз, сколько у n делителей.`,`Нечётное число делителей только у точных квадратов. Квадратов от 1 до ${N}: ${ans}.`],
+    trap:"Нельзя считать, что горит половина лампочек: чётность числа нажатий определяется делителями, а не номером.",
+    chk:()=>{ const on=new Array(N+1).fill(false); for(let p=1;p<=N;p++) for(let j=p;j<=N;j+=p) on[j]=!on[j]; return on.filter(Boolean).length; }};
 });
 })(typeof window!=="undefined"?window:globalThis);
 
