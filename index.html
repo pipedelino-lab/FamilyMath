@@ -15939,6 +15939,51 @@ def("phys",2,"pb_r_slide","Скорость внизу горки: масса н
     sol:[`mgh = mv²/2 → v² = 2gh = 2·10·${h} = ${v*v}.`,`v = ${v} м/с.`], chk:()=>Math.round(Math.sqrt(2*10*h))};
 });
 
+
+/* ======================= v38: полигон частот и перпендикуляры ======================= */
+
+/* 10. Полигон частот: задан точками */
+def("math",2,"mb_r_polyg","Полигон частот, заданный точками","m10",(r)=>{
+  const vals=[]; let v=r.int(1,5); for(let i=0;i<5;i++){ vals.push(v); v+=r.int(1,3); }
+  const n=r.pick([20,25,40,50]); const f=[]; let left=n; for(let i=0;i<4;i++){ const x=r.int(1,Math.floor(left/(5-i)*1.6)); const y=Math.min(x,left-(4-i)); f.push(Math.max(1,y)); left-=f[i]; } f.push(left); if(left<1) return null;
+  const pts=vals.map((x,i)=>`(${x}; ${f[i]})`).join(", ");
+  const form=r.int(0,3); let ans,q,sol;
+  if(form===0){ ans=n; q="Сколько всего значений в выборке?"; sol=[`Сумма частот: ${f.join(" + ")} = ${n}.`]; }
+  else if(form===1){ const k=r.int(0,4); const pc=f[k]*100/n; if(!Number.isInteger(pc)||pc<2) return null; ans=pc; q=`Найдите относительную частоту значения ${vals[k]} (в процентах).`; sol=[`n = ${n}.`,`${f[k]}/${n}·100 = ${pc}%.`]; }
+  else if(form===2){ let sum=0; vals.forEach((x,i)=>{ sum+=x*f[i]; }); if(sum%n) return null; ans=sum/n; if(ans<2) return null; q="Найдите среднее арифметическое выборки."; sol=[`Сумма значений: ${vals.map((x,i)=>x+"·"+f[i]).join(" + ")} = ${sum}.`,`Среднее: ${sum}/${n} = ${ans}.`]; }
+  else { const k=r.int(1,3); let c=0; for(let i=0;i<=k;i++) c+=f[i]; ans=c; q=`Сколько значений в выборке не превосходят ${vals[k]}?`; sol=[`Складываем частоты значений ${vals.slice(0,k+1).join(", ")}.`,`${f.slice(0,k+1).join(" + ")} = ${c}.`]; }
+  return {prompt:`Полигон частот выборки — ломаная, соединяющая точки (значение; абсолютная частота): ${pts}. ${q}`, ans,
+    hints:["Каждая точка полигона — пара (значение; сколько раз оно встретилось). Сумма абсолютных частот равна объёму выборки.","Относительная частота = частота / объём выборки; среднее = сумма (значение · частота) / объём."],
+    sol, chk:()=>{ const nn=f.reduce((a,b)=>a+b,0); if(form===0) return nn; if(form===1) return Math.round(f[vals.indexOf(+/значения (\d+)/.exec(q)[1])]*100/nn); if(form===2) return vals.reduce((a,x,i)=>a+x*f[i],0)/nn; const lim=+/не превосходят (\d+)/.exec(q)[1]; return vals.reduce((a,x,i)=>a+(x<=lim?f[i]:0),0); }};
+});
+
+/* 11. Перпендикулярные лучи: луч внутри прямого угла */
+def("geo",1,"gb_r_perp1","Прямой угол, разделённый лучом","g11",(r)=>{
+  const form=r.int(0,1);
+  if(form===0){ const x=r.int(4,20), a=r.int(1,12), b=r.int(1,12); const tot=3*x+a+b; if(tot!==90){ /* подгоняем b */ } const bb=90-3*x-a; if(bb<1||bb>40) return null; const ans=2*x+a;
+    return {prompt:`Лучи OA и OB перпендикулярны. Луч OC лежит внутри угла AOB, ∠AOC = (2x + ${a})°, ∠COB = (x + ${bb})°. Найдите ∠AOC (в градусах).`, ans,
+      hints:["Угол между перпендикулярными лучами равен 90°.","∠AOC + ∠COB = 90°. Найдите x."],
+      sol:[`3x + ${a+bb} = 90, x = ${x}.`,`∠AOC = 2·${x} + ${a} = ${ans}°.`], chk:()=>{ const xx=(90-a-bb)/3; return 2*xx+a; }};
+  }
+  const pairs=[]; for(let m=1;m<=8;m++) for(let n=m+1;n<=9;n++) if(90%(m+n)===0&&gcd(m,n)===1) pairs.push([m,n]);
+  const [m,n]=r.pick(pairs); const aoe=90*m/(m+n); const ans=180-aoe; if(ans<2) return null;
+  return {prompt:`Прямые AB и CD перпендикулярны и пересекаются в точке O. Луч OE лежит внутри угла AOC и делит его в отношении ${m} : ${n}, считая от луча OA. Найдите угол EOB (в градусах).`, ans,
+    hints:["∠AOC = 90°. Найдите ∠AOE по отношению частей.","Лучи OA и OB дополняют друг друга до прямой: ∠AOE + ∠EOB = 180°."],
+    sol:[`∠AOE = 90·${m}/${m+n} = ${aoe}°.`,`∠EOB = 180° ${MN} ${aoe}° = ${ans}°.`], chk:()=>180-90*m/(m+n)};
+});
+
+/* 11. Перпендикуляр к параллельным и секущая */
+def("geo",2,"gb_r_perp2","Параллельные прямые, перпендикуляр и секущая","g11",(r)=>{
+  const al=r.int(10,80); const ans=90-al; if(ans<2) return null;
+  const form=r.int(0,1);
+  if(form===0) return {prompt:`Прямые a и b параллельны, прямая c перпендикулярна прямой a. Секущая d образует с прямой a острый угол ${al}°. Найдите острый угол между прямыми d и c (в градусах).`, ans,
+    hints:["Если c ⊥ a и a ∥ b, то c ⊥ b. Прямая c перпендикулярна обеим.","Треугольник из d, a и c прямоугольный: острые углы в сумме дают 90°."],
+    sol:[`Угол между c и a равен 90°.`,`Острый угол между d и c = 90° ${MN} ${al}° = ${ans}°.`], chk:()=>90-al};
+  const k=r.int(2,8); const al2=al; return {prompt:`Угол между прямой d и прямой a равен ${al2}°, а прямая c перпендикулярна a. Найдите больший из углов, которые образует прямая d с прямой c (в градусах).`, ans:180-ans, 
+    hints:["Прямые c и d образуют два смежных угла, острый и тупой.","Острый угол = 90° − α; тупой дополняет его до 180°."],
+    sol:[`Острый угол: 90° ${MN} ${al2}° = ${ans}°.`,`Тупой: 180° ${MN} ${ans}° = ${180-ans}°.`], chk:()=>180-(90-al2)};
+});
+
 })(typeof window!=="undefined"?window:globalThis);
 
 </script>
