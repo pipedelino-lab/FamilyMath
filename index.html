@@ -15909,7 +15909,7 @@ G.render=function(){ if(S.view==="mock"&&active()){ const root=document.getEleme
 "use strict";
 const WHO=["chingiz","tamina"];
 const NAMES={chingiz:"Чингиз",tamina:"Тамина"};
-const SUBJ={math:"Математика",geo:"Геометрия",phys:"Физика",logic:"Логика",chem:"Химия",bio:"Биология",eng:"Английский",hist:"История",olymp:"Олимпиада",frac:"Дроби"};
+const SUBJ={math:"Математика",geo:"Геометрия",phys:"Физика",logic:"Логика",chem:"Химия",bio:"Биология",eng:"Английский",hist:"История Казахстана",whist:"Всемирная история",olymp:"Олимпиада",frac:"Дроби"};
 const WD=["вс","пн","вт","ср","чт","пт","сб"];
 const MON=["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"];
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -16000,7 +16000,7 @@ function buildDays(who,limit){
 function median(a){ if(!a.length) return null; const s=a.slice().sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; }
 function repeated(days){
   const m={}; days.forEach(d=>{ const seen={}; d.wrong.forEach(r=>{ const k=(SUBJ[r.subject||"math"]||r.subject)+": "+r.topic; if(seen[k]) return; seen[k]=1; (m[k]||(m[k]=[])).push(d.iso); }); });
-  return Object.keys(m).filter(k=>m[k].length>=2).map(k=>k+" ("+m[k].length+" дн.)");
+  return Object.keys(m).filter(k=>m[k].length>=2&&!/^(История|Всемирная история|whist|hist)/.test(k)).sort((a,b)=>m[b].length-m[a].length).slice(0,6).map(k=>k+" ("+m[k].length+" дн.)");
 }
 function dayText(who,d){
   const pct=d.n?Math.round(100*d.ok/d.n):0; const med=median(d.ds);
@@ -16022,7 +16022,7 @@ function build(){
   WHO.forEach(w=>{ const b=document.createElement("button"); b.className=(w===who?"btn mint":"btn ghost"); b.style.cssText="width:auto;padding:8px 14px"; b.textContent=NAMES[w]; b.onclick=()=>{ MODE.who=w; render(); }; tabs.append(b); });
   c.append(tabs);
   const rep=repeated(days);
-  if(rep.length){ const r=document.createElement("div"); r.style.cssText="color:var(--bad);margin-bottom:10px;line-height:1.4"; r.innerHTML="<b>Ошибки повторяются:</b> "+rep.map(esc).join("; "); c.append(r); }
+  if(rep.length){ const r=document.createElement("div"); r.style.cssText="color:var(--bad);margin-bottom:10px;line-height:1.4"; r.innerHTML="<b>Ошибки повторяются (топ-6):</b> "+rep.map(esc).join("; "); c.append(r); }
   if(!days.length){ const e=document.createElement("div"); e.className="muted"; e.textContent="Записей пока нет."; c.append(e); return c; }
   days.forEach((d,i)=>{
     const pct=d.n?Math.round(100*d.ok/d.n):0; const med=median(d.ds);
