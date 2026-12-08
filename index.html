@@ -15904,6 +15904,162 @@ G.render=function(){ if(S.view==="mock"&&active()){ const root=document.getEleme
 
 </script>
 <script>
+/* ===== FM v32: «История по дням» в родительской панели + запись текста задачи/ответа при ошибке ===== */
+(function(G){
+"use strict";
+const WHO=["chingiz","tamina"];
+const NAMES={chingiz:"Чингиз",tamina:"Тамина"};
+const SUBJ={math:"Математика",geo:"Геометрия",phys:"Физика",logic:"Логика",chem:"Химия",bio:"Биология",eng:"Английский",hist:"История",olymp:"Олимпиада",frac:"Дроби"};
+const WD=["вс","пн","вт","ср","чт","пт","сб"];
+const MON=["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"];
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cut=(s,n)=>{ s=String(s==null?"":s).replace(/\s+/g," ").trim(); return s.length>n?s.slice(0,n-1)+"…":s; };
+const pad=n=>String(n).padStart(2,"0");
+function dayOf(r){ if(r.t){ const d=new Date(r.t); if(!isNaN(d)) return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); } return r.date||""; }
+function clock(ts){ const d=new Date(ts); return pad(d.getHours())+":"+pad(d.getMinutes()); }
+function dayLabel(iso){ const m=/^(\d+)-(\d+)-(\d+)$/.exec(iso); if(!m) return iso; const d=new Date(+m[1],+m[2]-1,+m[3]); return WD[d.getDay()]+" "+(+m[3])+" "+MON[+m[2]-1]; }
+
+/* 1. Запись: к записи журнала добавляем текст задачи, ответ ребёнка и верный ответ (только для ошибок), флаг ловушки */
+const _pl=G.pushLog;
+if(typeof _pl==="function"){
+  G.pushLog=function(who,rec){
+    try{
+      if(rec&&rec.kind!=="olymp"&&rec.subject!=="frac"){
+        const all=(typeof tasks==="function")?tasks():null; const item=all&&all[S.i];
+        if(item&&item.topic){
+          if(item.trap) rec.tr=1;
+          if(S.hint||S.hintLevel) rec.hn=Math.max(1,S.hintLevel||1);
+          if(!rec.ok){
+            rec.q=cut(item.prompt||item.q||"",220);
+            const fresh=(S._lastFor===S.i+"|"+S._progKey);
+            let g=fresh?S._lastGiven:S.pick; if(g==null||g==="") g=S.pick;
+            rec.g=cut(g==null||g===""?"—":g,60);
+            let a=item.answer; if(a==null&&item.check&&item.check.ref!=null) a=item.check.ref;
+            rec.a=cut(a==null?"":a,60);
+          }
+        }
+      }
+    }catch(e){}
+    return _pl.apply(this,arguments);
+  };
+}
+
+/* 2. Синхронизация: добавляем новые поля в пакет и подтягиваем в старые записи */
+const EXTRA=["q","g","a","tr","hn"];
+const _fp=G.familyPack;
+if(typeof _fp==="function"){
+  G.familyPack=function(){
+    const p=_fp.apply(this,arguments);
+    try{
+      const log=JSON.parse(localStorage.getItem("fm_log")||"{}");
+      WHO.forEach(w=>{
+        const idx=new Map((log[w]||[]).map(r=>[r.t+"|"+r.topic,r]));
+        ((p.logs&&p.logs[w])||[]).forEach(r=>{ const m=idx.get(r.t+"|"+r.topic); if(m) EXTRA.forEach(f=>{ if(m[f]!=null) r[f]=m[f]; }); });
+      });
+    }catch(e){}
+    return p;
+  };
+}
+const _mf=G.mergeFamily;
+if(typeof _mf==="function"){
+  G.mergeFamily=function(pack){
+    try{
+      if(pack&&pack.logs){
+        const log=JSON.parse(localStorage.getItem("fm_log")||"{}"); let ch=false;
+        WHO.forEach(w=>{
+          const idx=new Map((log[w]||[]).map(r=>[r.t+"|"+r.topic,r]));
+          (pack.logs[w]||[]).forEach(r=>{ const m=idx.get(r.t+"|"+r.topic); if(m) EXTRA.forEach(f=>{ if(m[f]==null&&r[f]!=null){ m[f]=r[f]; ch=true; } }); });
+        });
+        if(ch) localStorage.setItem("fm_log",JSON.stringify(log));
+      }
+    }catch(e){}
+    return _mf.apply(this,arguments);
+  };
+}
+
+/* 3. Расчёт по дням */
+function durations(recs){
+  const arr=recs.slice().sort((a,b)=>(a.t||0)-(b.t||0)); const out=new Map();
+  arr.forEach((r,i)=>{ let d=null;
+    if(typeof r.d==="number") d=r.d/1000;
+    else { const p=arr[i-1]; if(p&&dayOf(p)===dayOf(r)&&(p.subject||"math")===(r.subject||"math")){ const dt=((r.t||0)-(p.t||0))/1000; if(dt>0&&dt<600) d=dt; } }
+    out.set(r,d); });
+  return out;
+}
+function buildDays(who,limit){
+  let log=[]; try{ log=(JSON.parse(localStorage.getItem("fm_log")||"{}")[who]||[]); }catch(e){}
+  const dur=durations(log); const days={};
+  log.forEach(r=>{ const k=dayOf(r); if(!k) return; const d=days[k]||(days[k]={iso:k,n:0,ok:0,hints:0,t0:Infinity,t1:0,by:{},wrong:[],ds:[],fast:0});
+    d.n++; if(r.ok) d.ok++; if(r.hint) d.hints++;
+    if(r.t){ d.t0=Math.min(d.t0,r.t); d.t1=Math.max(d.t1,r.t); }
+    const s=r.subject||"math"; const b=d.by[s]||(d.by[s]={n:0,ok:0,hints:0}); b.n++; if(r.ok) b.ok++; if(r.hint) b.hints++;
+    const x=dur.get(r); if(x!=null){ d.ds.push(x); if(x<3) d.fast++; }
+    if(!r.ok) d.wrong.push(r); });
+  return Object.keys(days).sort().reverse().slice(0,limit).map(k=>days[k]);
+}
+function median(a){ if(!a.length) return null; const s=a.slice().sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; }
+function repeated(days){
+  const m={}; days.forEach(d=>{ const seen={}; d.wrong.forEach(r=>{ const k=(SUBJ[r.subject||"math"]||r.subject)+": "+r.topic; if(seen[k]) return; seen[k]=1; (m[k]||(m[k]=[])).push(d.iso); }); });
+  return Object.keys(m).filter(k=>m[k].length>=2).map(k=>k+" ("+m[k].length+" дн.)");
+}
+function dayText(who,d){
+  const pct=d.n?Math.round(100*d.ok/d.n):0; const med=median(d.ds);
+  const L=[NAMES[who]+" · "+dayLabel(d.iso)+" "+d.iso+" · "+(d.t0<Infinity?clock(d.t0)+"–"+clock(d.t1):"время не записано")];
+  L.push("Решено верно: "+d.ok+" из "+d.n+" ("+pct+"%), подсказок: "+d.hints+(med!=null?", медиана времени на задачу: "+Math.round(med)+" с":"")+(d.fast?", быстрее 3 с: "+d.fast:""));
+  Object.keys(d.by).forEach(s=>{ const b=d.by[s]; L.push("• "+(SUBJ[s]||s)+": "+b.ok+"/"+b.n+(b.hints?", подсказок "+b.hints:"")); });
+  if(d.wrong.length){ L.push("Ошибки:"); d.wrong.forEach(r=>{ L.push("– ["+(SUBJ[r.subject||"math"]||r.subject)+"] "+(r.tr?"(ловушка) ":"")+r.topic+(r.q?": "+r.q:"")+(r.g!=null?" | ответил: "+r.g:"")+(r.a?" | верно: "+r.a:"")); }); }
+  return L.join("\n");
+}
+
+/* 4. Интерфейс */
+const MODE={who:"chingiz"};
+function build(){
+  const c=document.createElement("div"); c.className="card fm32-hist";
+  const who=MODE.who; const days=buildDays(who,14);
+  let h='<b>📅 История по дням</b>';
+  c.innerHTML=h;
+  const tabs=document.createElement("div"); tabs.style.cssText="display:flex;gap:8px;margin:10px 0";
+  WHO.forEach(w=>{ const b=document.createElement("button"); b.className=(w===who?"btn mint":"btn ghost"); b.style.cssText="width:auto;padding:8px 14px"; b.textContent=NAMES[w]; b.onclick=()=>{ MODE.who=w; render(); }; tabs.append(b); });
+  c.append(tabs);
+  const rep=repeated(days);
+  if(rep.length){ const r=document.createElement("div"); r.style.cssText="color:var(--bad);margin-bottom:10px;line-height:1.4"; r.innerHTML="<b>Ошибки повторяются:</b> "+rep.map(esc).join("; "); c.append(r); }
+  if(!days.length){ const e=document.createElement("div"); e.className="muted"; e.textContent="Записей пока нет."; c.append(e); return c; }
+  days.forEach((d,i)=>{
+    const pct=d.n?Math.round(100*d.ok/d.n):0; const med=median(d.ds);
+    const det=document.createElement("details"); det.style.cssText="border-top:1px solid var(--line);padding:8px 0"; if(i===0) det.open=true;
+    const sm=document.createElement("summary"); sm.style.cssText="cursor:pointer;font-weight:800;line-height:1.4";
+    sm.innerHTML=esc(dayLabel(d.iso))+" · "+(d.t0<Infinity?esc(clock(d.t0)+"–"+clock(d.t1)):"—")+" · "+d.ok+" из "+d.n+' · <span style="color:'+(pct>=75?"var(--ok)":pct>=50?"#B45309":"var(--bad)")+'">'+pct+"%</span>"+(d.wrong.length?" · ошибок "+d.wrong.length:"");
+    det.append(sm);
+    const body=document.createElement("div"); body.style.cssText="margin-top:8px;line-height:1.5";
+    let bh="";
+    Object.keys(d.by).forEach(s=>{ const b=d.by[s]; bh+=esc(SUBJ[s]||s)+": <b>"+b.ok+"/"+b.n+"</b>"+(b.hints?" · подсказок "+b.hints:"")+"<br>"; });
+    bh+='<span class="muted">Подсказок всего: '+d.hints+(med!=null?" · медиана времени на задачу: "+Math.round(med)+" с":"")+(d.fast?" · быстрее 3 с: "+d.fast+" (возможно угадывание)":"")+"</span>";
+    if(d.wrong.length){
+      bh+='<div style="margin-top:8px"><b>Ошибки:</b></div>';
+      d.wrong.forEach(r=>{ bh+='<div style="margin-top:6px;padding:6px 8px;background:var(--card2,#f6f6fb);border-radius:10px">'+(r.tr?"🎯 ":"")+"<b>"+esc((SUBJ[r.subject||"math"]||r.subject)+" · "+r.topic)+"</b>"+(r.q?"<br>"+esc(r.q):"")+(r.g!=null?'<br>Ответил: <b>'+esc(r.g)+"</b>"+(r.a?" · верно: <b>"+esc(r.a)+"</b>":""):'<br><span class="muted">Подробности записываются с версии 32.</span>')+"</div>"; });
+    }
+    body.innerHTML=bh; det.append(body);
+    const cp=document.createElement("button"); cp.className="btn ghost"; cp.style.cssText="width:auto;margin-top:8px;padding:8px 14px"; cp.textContent="Скопировать отчёт за день";
+    cp.onclick=()=>{ const txt=dayText(who,d); try{ if(navigator.share) navigator.share({text:txt}).catch(()=>{}); else navigator.clipboard.writeText(txt).then(()=>{ cp.textContent="Скопировано"; }).catch(()=>{ alert(txt); }); }catch(e){ alert(txt); } };
+    det.append(cp); c.append(det);
+  });
+  return c;
+}
+const _par=G.parents;
+G.parents=function(root){
+  _par.apply(this,arguments);
+  try{
+    if(!S.parentOk) return;
+    const c=build(); const old=root.querySelector(".fm32-hist"); if(old) old.remove();
+    const anchor=root.querySelector(".fm22-panel");
+    if(anchor) anchor.after(c); else root.append(c);
+  }catch(e){ try{ console.error("fm32 parents",e); }catch(_){} }
+};
+G.fmDayText=dayText; G.fmBuildDays=buildDays;
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
 render();
 </script>
 
