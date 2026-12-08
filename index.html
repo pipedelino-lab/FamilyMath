@@ -3191,10 +3191,10 @@ add("4.1",[
    return inp({topic:"Статистика",prompt:"Найдите медиану выборки: "+xs.join(", ")+". (Если ответ дробный, запишите десятичной дробью через точку.)",check:num(med),answer:String(med),
      hints:["Сначала упорядочи числа по возрастанию.","Чётное число значений: медиана — среднее двух средних."],solution:["Упорядоченный ряд: "+sorted.join(", ")+".","Два средних: "+sorted[n/2-1]+" и "+sorted[n/2]+"; медиана = "+med+"."]}); }},
  {f:(r,lv)=>{ const xs=[]; const n=r.int(6,10); for(let i=0;i<n;i++) xs.push(r.int(1,5)); const cnt={}; xs.forEach(v=>cnt[v]=(cnt[v]||0)+1); const mx=Math.max(...Object.values(cnt)); const modes=Object.keys(cnt).filter(k=>cnt[k]===mx); if(modes.length!==1) return null;
-   return inp({topic:"Статистика",prompt:"Найдите моду выборки: "+xs.join(", ")+".",check:num(modes[0]),answer:modes[0],hints:["Мода — значение, которое встречается чаще всего."],solution:["Частоты: "+Object.keys(cnt).sort().map(k=>k+" — "+cnt[k]+" раз(а)").join("; ")+".","Мода = "+modes[0]+"."]}); }},
+   return inp({topic:"Статистика",prompt:"Найдите моду выборки: "+xs.join(", ")+".",check:num(modes[0]),answer:modes[0],hints:["Мода — значение, которое встречается чаще всего."],solution:["Частоты: "+Object.keys(cnt).sort().map(k=>k+" — "+cnt[k]+" "+(((cnt[k]%10)>=2&&(cnt[k]%10)<=4&&(cnt[k]<10||cnt[k]>20))?"раза":"раз")).join("; ")+".","Мода = "+modes[0]+"."]}); }},
  {lv:[2,3],f:(r,lv)=>{ const k=r.int(3,5); const vals=[],fr=[]; let tot=0,s=0; for(let i=0;i<k;i++){ const v=r.int(2,10)+i*0; vals.push(v); const f=r.int(1,5); fr.push(f); tot+=f; s+=v*f; }
    if(new Set(vals).size!==vals.length) return null; if(s%tot) return null;
-   return inp({topic:"Статистика",prompt:"Значения и их частоты: "+vals.map((v,i)=>v+" — "+fr[i]+" раз(а)").join("; ")+". Найдите среднее арифметическое.",check:num(s/tot),answer:String(s/tot),
+   return inp({topic:"Статистика",prompt:"Значения и их частоты: "+vals.map((v,i)=>v+" — "+fr[i]+" "+(((fr[i]%10)>=2&&(fr[i]%10)<=4&&(fr[i]<10||fr[i]>20))?"раза":"раз")).join("; ")+". Найдите среднее арифметическое.",check:num(s/tot),answer:String(s/tot),
      hints:["Среднее = сумма всех значений : их количество.","Сумма = Σ значение · частота."],solution:["Сумма: "+vals.map((v,i)=>v+"·"+fr[i]).join(" + ")+" = "+s+".","Количество: "+tot+".","Среднее: "+s+" : "+tot+" = "+s/tot+"."]}); }}
 ]);
 
@@ -3302,7 +3302,7 @@ NU("1.2.2",{id:"1.3.1",sec:SEC1,title:"Последовательность чи
  gens:[
   {f:(r)=>{ const q=r.pick([2,3,4,5,10]); const n=r.int(3,5); const seq=[]; for(let i=0;i<n;i++) seq.push(Math.pow(q,i)); const next=Math.pow(q,n); return NI("Следующий член","Найдите следующий член последовательности: "+seq.join(", ")+", …",next,["Каждый член получают умножением предыдущего на одно и то же число.","Найди это число: "+seq[1]+" : "+seq[0]+" = "+q+"."],["Множитель "+q+".",seq[n-1]+" · "+q+" = "+next+"."],n>=3?{t:"bars",vals:seq,labs:seq.map((_,i)=>String(i+1)),max:Math.max(...seq)*1.1,step:Math.pow(10,Math.max(0,String(Math.max(...seq)).length-1))}:undefined); }},
   {f:(r)=>{ const q=r.pick([2,3,5]); const k=r.int(5,9); const v=Math.pow(q,k); return NI("Номер члена","В последовательности 1, "+q+", "+q*q+", "+q**3+", … некоторый член равен "+v+". Каков его номер?",k+1,["n-й член равен "+q+"ⁿ⁻¹.","Подбери показатель: "+q+"^? = "+v+"."],[v+" = "+q+sup(k)+"; показатель n − 1 = "+k+", значит n = "+(k+1)+"."]); }},
-  {f:(r)=>{ const q=r.pick([2,3,4]); const a=r.pick([1,2,3,5]); const n=r.int(4,7); const v=a*Math.pow(q,n-1); return NI("n-й член","Первый член равен "+a+", каждый следующий в "+q+" раз(а) больше предыдущего. Найдите "+n+"-й член.",v,["aₙ = a₁ · qⁿ⁻¹."],["a"+n+" = "+a+" · "+q+sup(n-1)+" = "+a+" · "+Math.pow(q,n-1)+" = "+v+"."]); }},
+  {f:(r)=>{ const q=r.pick([2,3,4]); const a=r.pick([1,2,3,5]); const n=r.int(4,7); const v=a*Math.pow(q,n-1); return NI("n-й член","Первый член равен "+a+", каждый следующий в "+q+" раза больше предыдущего. Найдите "+n+"-й член.",v,["aₙ = a₁ · qⁿ⁻¹."],["a"+n+" = "+a+" · "+q+sup(n-1)+" = "+a+" · "+Math.pow(q,n-1)+" = "+v+"."]); }},
   {f:(r)=>{ const n=r.int(4,8); const v=Math.pow(2,n+1)-1; return NI("Сумма степеней двойки","Найдите сумму 1 + 2 + 4 + … + 2"+sup(n)+" (все степени двойки от 2⁰ до 2"+sup(n)+").",v,["Сумма равна 2ⁿ⁺¹ − 1.","Проверь на малых: 1 + 2 + 4 = 7 = 2³ − 1."],["1 + 2 + … + 2"+sup(n)+" = 2"+sup(n+1)+" "+M+" 1 = "+Math.pow(2,n+1)+" "+M+" 1 = "+v+"."]); }},
   {f:(r)=>{ const n=r.int(3,6); const v=(Math.pow(3,n+1)-1)/2; return NI("Сумма степеней тройки","Найдите сумму 1 + 3 + 9 + … + 3"+sup(n)+".",v,["Умножь сумму S на 3 и вычти S: 3S − S = 3ⁿ⁺¹ − 1."],["2S = 3"+sup(n+1)+" "+M+" 1 = "+(Math.pow(3,n+1)-1)+"; S = "+v+"."]); }},
   {f:(r)=>{ const n=r.int(6,10); const mode=r.int(0,1); if(mode===0) return NI("Шахматная доска","Изобретатель шахмат попросил: на 1-й клетке — 1 зерно, на 2-й — 2, на 3-й — 4, и так далее, каждый раз вдвое больше. Сколько зёрен на "+n+"-й клетке?",Math.pow(2,n-1),["На n-й клетке 2ⁿ⁻¹ зёрен."],["2"+sup(n-1)+" = "+Math.pow(2,n-1)+"."]); return NI("Шахматная доска: сумма","На 1-й клетке 1 зерно, на каждой следующей вдвое больше. Сколько всего зёрен на первых "+n+" клетках?",Math.pow(2,n)-1,["Сумма 1 + 2 + … + 2ⁿ⁻¹ = 2ⁿ − 1."],["2"+sup(n)+" "+M+" 1 = "+(Math.pow(2,n)-1)+"."]); }},
@@ -15032,7 +15032,7 @@ IND.GENS.push({subj:"math",step:5,id:"tr_nonneg",topic:"Сумма неотри�
   const y=2*r.int(2,9); const x=y/2, z=x+y; const sumv=x+y+z;
   return {prompt:`Найдите значение x + y + z, если |x + y ${MN} z| + (y ${MN} ${y})² + (2x ${MN} y)⁴ = 0.`,ans:sumv,
     hints:["Каждое слагаемое неотрицательно. Когда сумма неотрицательных чисел равна нулю?","Приравняйте каждое слагаемое к нулю и решите систему."],
-    sol:[`Все три слагаемых равны 0: y = ${y}, 2x = y ⇒ x = ${x}, x + y = z ⇒ z = ${z}.`,`x + y + z = ${x} + ${y} + ${z} = ${sumv}.`,"⚠ Ловушка: решать нужно не как уравнение с тремя неизвестными, а через неотрицательность слагаемых."],chk:()=>{ for(let yy=-50;yy<=50;yy++) for(let xx=-50;xx<=50;xx++){ if(yy===y&&2*xx===yy){ const zz=xx+yy; return xx+yy+zz; } } }};
+    sol:[`Все три слагаемых равны 0: y = ${y}, 2x = y ⇒ x = ${x}, x + y = z ⇒ z = ${z}.`,`x + y + z = ${x} + ${y} + ${z} = ${sumv}.`],trap:"решать нужно не как уравнение с тремя неизвестными, а через неотрицательность слагаемых.",chk:()=>{ for(let yy=-50;yy<=50;yy++) for(let xx=-50;xx<=50;xx++){ if(yy===y&&2*xx===yy){ const zz=xx+yy; return xx+yy+zz; } } }};
 }});
 IND.GENS.push({subj:"math",step:5,id:"tr_intn",topic:"Сколько целых n делают дробь целой",tag:null,make:(r)=>{
   const c=r.pick([2,3,4]), d=r.pick([6,8,12,10,9]); const sh=r.int(1,6); // (c·n + e)/(n + sh) = c + d/(n+sh)
@@ -15040,7 +15040,7 @@ IND.GENS.push({subj:"math",step:5,id:"tr_intn",topic:"Сколько целых 
   let nat=0; for(let n=1;n<=200;n++) if((c*n+e)%(n+sh)===0) nat++; if(nat<1) return null;
   return {prompt:`Сколько существует целых чисел n, при которых дробь (${c}n + ${e})/(n + ${sh}) является целым числом?`,ans:cnt,
     hints:["Выделите целую часть: (cn + e)/(n + s) = c + d/(n + s).","Дробь целая, если (n + s) делит d. Не забудьте отрицательные делители."],
-    sol:[`(${c}n + ${e})/(n + ${sh}) = ${c} + ${d}/(n + ${sh}).`,`n + ${sh} должно делить ${d}: делителей (с учётом знака) ${cnt}.`,"⚠ Ловушка: делители бывают и отрицательными, поэтому ответ вдвое больше числа натуральных делителей."],chk:()=>{ let k=0; for(let n=-400;n<=400;n++){ if(n+sh===0) continue; if((c*n+e)%(n+sh)===0) k++; } return k; }};
+    sol:[`(${c}n + ${e})/(n + ${sh}) = ${c} + ${d}/(n + ${sh}).`,`n + ${sh} должно делить ${d}: делителей (с учётом знака) ${cnt}.`],trap:"делители бывают и отрицательными, поэтому ответ вдвое больше числа натуральных делителей.",chk:()=>{ let k=0; for(let n=-400;n<=400;n++){ if(n+sh===0) continue; if((c*n+e)%(n+sh)===0) k++; } return k; }};
 }});
 })(typeof window!=="undefined"?window:globalThis);
 
@@ -15450,12 +15450,24 @@ function pickThematic(subj,R,step,avoid,u){
   for(let st=step;st>=1;st--){
     let pool=IND.GENS.filter(g=>g.subj===subj&&g.step===st&&tagOk(g,u));
     if(!pool.length) continue;
-    const p2=pool.filter(g=>!(avoid||[]).includes(g.topic)); const g=R.pick(p2.length?p2:pool);
+    const p2=pool.filter(g=>!(avoid||[]).includes(g.topic)); if(!p2.length) continue; const g=R.pick(p2);
     for(let i=0;i<8;i++){ const it=IND.build?IND.build(g,R,step):null; if(it) return it; }
   }
   return null;
 }
+/* v34: задачи уровня РФМШ 8 класса (экзаменные генераторы) — из всего пула, без привязки к метке темы */
+const EXAMRE=/^(mb_|pb_|gb_|ox_)/;
+function pickExam(subj,R,step,avoid){
+  const tryPool=(re,w)=>{
+    const pool=IND.GENS.filter(g=>g.subj===subj&&Math.abs(g.step-step)<=w&&g.step>=1&&g.step<=4&&re.test(g.id));
+    const p2=pool.filter(g=>!(avoid||[]).includes(g.topic)); if(!p2.length) return null;
+    for(let t=0;t<8;t++){ const g=R.pick(p2); const it=IND.build?IND.build(g,R,g.step):null; if(it) return it; }
+    return null;
+  };
+  return tryPool(EXAMRE,1)||tryPool(/^(om_|og_|op_)/,1)||tryPool(EXAMRE,3)||tryPool(/^(om_|og_|op_)/,3);
+}
 if(IND){
+  IND.pickExam=pickExam;
   // публичный build для тематических задач
   IND.build=IND.build||function(g,r,step){
     let x=null; for(let i=0;i<30&&!x;i++){ x=g.make(r); } if(!x) return null;
@@ -15471,14 +15483,17 @@ if(IND){
     const R=G.FM&&G.FM.RNG?G.FM.RNG(who+"|ind|"+subj+"|"+dateIso):null; if(!R) return set;
     const step=this.step(subj); const u=unitIdNow();
     let log=[]; try{ log=(JSON.parse(localStorage.getItem("fm_log")||"{}")[who]||[]); }catch(e){}
-    const recent=log.filter(x=>x.ind===1&&x.subject===subj).slice(-12).map(x=>x.topic);
+    const recent=log.filter(x=>x.ind===1&&x.subject===subj).slice(-21).map(x=>x.topic);
     const cur=[], rev=[]; set.forEach((it,i)=>{ if(it.isRule||it.isRetry||it.indep||it.slot==="new") return; if(it.slot==="cur"||it.slot==="mix") cur.push(i); else rev.push(i); });
     const cand=cur.slice().reverse().concat(rev.slice().reverse()); const take=Math.min(n,cand.length); if(take<2) return set;
     cand.slice(0,take).sort((a,b)=>b-a).forEach(i=>set.splice(i,1));
     const items=[]; const used=recent.slice();
     for(let k=0;k<take;k++){
       const st=(k===take-1&&take>=3)?Math.min(4,step+1):(k===1&&step>2&&R.chance(0.3))?step-1:step;
-      let it=pickThematic(subj,R,st,used,u); if(!it) it=this.pick(subj,R,st,used);
+      let it=null;
+      if(k===0) it=pickThematic(subj,R,st,used,u)||pickExam(subj,R,st,used);
+      else it=pickExam(subj,R,st,used)||pickThematic(subj,R,st,used,u);
+      if(!it) it=this.pick(subj,R,st,used);
       if(it){ items.push(it); used.push(it.topic); }
     }
     const rules=set.filter(x=>x.isRule||x.isRetry).length; const lo=Math.min(set.length,rules+3); const hi=set.length;
@@ -15797,6 +15812,40 @@ const _t25=window.tasks;
 window.tasks=function(){ const set=_t25(); try{ if(set&&set.forEach) set.forEach(fixItem); }catch(e){} return set; };
 G.FM_FIXNUM=fixNum;
 G.FM_TUTOR={open:openTutor,diagnose,migratePos};
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ===== FM v34: ядро — вместо угадываемых «Верно/Неверно» (не правила) ставим числовые задачи экзаменного уровня ===== */
+(function(G){
+"use strict";
+const IND=G.FM_IND; if(!IND||!IND.inject||!IND.pickExam) return;
+const CORE={math:1,geo:1,phys:1};
+const YN=/^(верно|неверно|да|нет|не\s?верно|параллельны|не параллельны|истина|ложь)$/i;
+function isGuess(it){
+  if(!it||it.isRule||it.isRetry||it.indep||it.type!=="quiz") return false;
+  const o=(it.options||[]).map(x=>String(x&&x.t!=null?x.t:x).trim());
+  if(o.length===2) return true;
+  return o.length>0&&o.every(t=>YN.test(t));
+}
+const _inj=IND.inject;
+IND.inject=function(set,who,subj,dateIso){
+  set=_inj.call(this,set,who,subj,dateIso);
+  try{
+    if(who!=="chingiz"||!CORE[subj]) return set;
+    const R=G.FM&&G.FM.RNG?G.FM.RNG(who+"|yn|"+subj+"|"+dateIso):null; if(!R) return set;
+    let log=[]; try{ log=(JSON.parse(localStorage.getItem("fm_log")||"{}")[who]||[]); }catch(e){}
+    const used=log.filter(x=>x.ind===1&&x.subject===subj).slice(-21).map(x=>x.topic);
+    set.forEach(it=>{ if(it.indep&&it.topic) used.push(it.topic); });
+    const step=this.step(subj);
+    for(let i=0;i<set.length;i++){
+      if(!isGuess(set[i])) continue;
+      const it=IND.pickExam(subj,R,Math.max(1,step-1),used); if(!it) continue;
+      it.slot=set[i].slot||"cur"; set[i]=it; used.push(it.topic);
+    }
+  }catch(e){ try{ console.error("v34 core_fix",e); }catch(_){} }
+  return set;
+};
 })(typeof window!=="undefined"?window:globalThis);
 
 </script>
