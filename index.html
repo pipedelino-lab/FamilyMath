@@ -15988,6 +15988,165 @@ def("geo",2,"gb_r_perp2","Параллельные прямые, перпенд�
 
 </script>
 <script>
+/* ===== FM v39: единицы измерения, вес и масса, закон Гука, плотность, давление; скрытые условия в геометрии ===== */
+(function(G){
+"use strict";
+const IND=G.FM_IND; if(!IND) return;
+const MN="−";
+function def(subj,step,id,topic,rf,make0){
+  const fx=t=>String(t).replace(/(^|[\s(\[;,=:\/|])-(?=\d)/g,"$1"+MN).replace(/(\d)\.(\d)/g,"$1,$2");
+  const make=(r)=>{ const x=make0(r); if(!x) return x; if(x.sol&&x.sol.length<2) x.sol.push("Ответ: "+x.ans+".");
+    x.prompt=fx(x.prompt); if(x.hints) x.hints=x.hints.map(fx); if(x.sol) x.sol=x.sol.map(fx); return x; };
+  IND.GENS.push({subj,step,id,topic,tag:null,rf,make});
+}
+const dec=v=>{ let s=String(Math.round(v*1e6)/1e6); return s.replace(".",","); };
+const R6=v=>Math.round(v*1e6)/1e6;
+
+/* ---------- ЕДИНИЦЫ ---------- */
+const CAT=[
+ {c:"длина",u:[["км","м",1000],["м","см",100],["м","мм",1000],["см","мм",10],["дм","см",10]]},
+ {c:"масса",u:[["т","кг",1000],["кг","г",1000],["ц","кг",100]]},
+ {c:"объём",u:[["л","мл",1000],["м³","л",1000],["л","см³",1000],["м³","см³",1000000]]},
+ {c:"площадь",u:[["м²","см²",10000],["см²","мм²",100],["км²","м²",1000000],["дм²","см²",100]]},
+ {c:"давление",u:[["кПа","Па",1000],["гПа","Па",100],["МПа","кПа",1000]]},
+ {c:"время",u:[["ч","мин",60],["мин","с",60],["ч","с",3600],["сут","ч",24]]}
+];
+const WORD={"км":"километрах","м":"метрах","см":"сантиметрах","мм":"миллиметрах","дм":"дециметрах","т":"тоннах","кг":"килограммах","г":"граммах","ц":"центнерах","л":"литрах","мл":"миллилитрах","м³":"кубических метрах","см³":"кубических сантиметрах","м²":"квадратных метрах","см²":"квадратных сантиметрах","мм²":"квадратных миллиметрах","км²":"квадратных километрах","дм²":"квадратных дециметрах","кПа":"килопаскалях","гПа":"гектопаскалях","Па":"паскалях","МПа":"мегапаскалях","ч":"часах","мин":"минутах","с":"секундах","сут":"сутках"};
+def("phys",1,"pu_conv","Перевод единиц измерения","p0",(r)=>{
+  const cat=r.pick(CAT); const [big,small,f]=r.pick(cat.u); const down=r.int(0,1)===0; const ans=down?r.int(2,Math.min(990,f>=1000000?400:(f>=1000?900:99))):r.int(2,60);
+  let v,from,to;
+  if(down){ v=ans/f; from=big; to=small; if(v<0.0005||v>5000) return null; if(!Number.isFinite(v)||R6(v)*f!==ans&&Math.abs(R6(v)*f-ans)>1e-9) return null; }
+  else { v=ans*f; from=small; to=big; if(v>2000000) return null; }
+  const vs=down?dec(v):String(v);
+  return {prompt:`Выразите ${vs} ${from} в ${WORD[to]}. В ответе запишите число.`, ans,
+    hints:[`Сколько ${to==="Па"||from==="Па"?"единиц":"малых единиц"} в одной большой? 1 ${big} = ${f} ${small}.`, down?`Переходим к более мелким единицам: число должно стать БОЛЬШЕ, поэтому умножаем на ${f}.`:`Переходим к более крупным единицам: число должно стать МЕНЬШЕ, поэтому делим на ${f}.`],
+    sol:[`1 ${big} = ${f} ${small}.`,down?`${vs} · ${f} = ${ans} ${to}.`:`${vs} : ${f} = ${ans} ${to}.`],
+    chk:()=>{ return down?Math.round(R6(+vs.replace(",","."))*f):Math.round(+vs/f); }};
+});
+
+/* вес и масса */
+def("phys",2,"pu_wm","Вес, сила тяжести и масса с единицами","p2",(r)=>{
+  const form=r.int(0,3);
+  if(form===0){ const g0=r.pick([2,3,4,5,7]); const m=g0/10; const P=g0; const ans=m*1000; /* P Н → масса в граммах */
+    return {prompt:`Вес тела равен ${P} Н. Найдите массу тела в граммах (g = 10 Н/кг).`, ans,
+      hints:["Вес P = m·g, значит масса m = P / g — вес надо ДЕЛИТЬ на g.","Сначала получите массу в килограммах, затем переведите в граммы (1 кг = 1000 г)."],
+      sol:[`m = ${P} : 10 = ${m} кг.`,`${m} кг = ${m*1000} г.`], chk:()=>Math.round(P/10*1000)};
+  }
+  if(form===1){ const m=r.pick([200,300,400,500,700,900,1200,1500]); const ans=m/100; if(ans<2||!Number.isInteger(ans)) return null;
+    return {prompt:`Масса тела ${m} г. Найдите силу тяжести, действующую на тело (в ньютонах), g = 10 Н/кг.`, ans,
+      hints:["Сила тяжести F = m·g, масса должна быть в килограммах.","Переведите граммы в килограммы: 1 г = 0,001 кг."],
+      sol:[`${m} г = ${m/1000} кг.`,`F = ${m/1000}·10 = ${ans} Н.`], chk:()=>Math.round(m/1000*10)};
+  }
+  if(form===2){ const m=r.pick([20,35,59,64,72,85,90]); const P=m*10; const ans=m*1000;
+    return {prompt:`Сила тяжести, действующая на тело, равна ${P} Н. Найдите массу тела в граммах (g = 10 Н/кг).`, ans,
+      hints:["Масса m = F / g (силу делят на 10).","Результат получится в килограммах. В условии просят граммы: умножьте на 1000."],
+      sol:[`m = ${P} : 10 = ${m} кг.`,`${m} кг = ${m*1000} г.`], chk:()=>Math.round(P/10*1000)};
+  }
+  const t=r.pick([2,3,4,5]); const ans=t*10000;
+  return {prompt:`Какова сила тяжести (в ньютонах), действующая на груз массой ${t} т? g = 10 Н/кг.`, ans,
+    hints:["Сила тяжести F = m·g, масса — в килограммах.","1 т = 1000 кг."],
+    sol:[`${t} т = ${t*1000} кг.`,`F = ${t*1000}·10 = ${ans} Н.`], chk:()=>Math.round(t*1000*10)};
+});
+
+/* закон Гука */
+def("phys",2,"pu_hooke","Закон Гука: удлинение в сантиметрах и миллиметрах","p2",(r)=>{
+  const form=r.int(0,2);
+  if(form===0){ const k=r.pick([100,200,300,400,500,800,1000]); const x=r.pick([2,5,10,20,30,40]); const ans=k*x/100; if(!Number.isInteger(ans)||ans<2) return null;
+    return {prompt:`Пружина жёсткостью k = ${k} Н/м растянута на x = ${x} см. Найдите силу упругости (в ньютонах).`, ans,
+      hints:["Закон Гука: F = k·x, где x — удлинение в МЕТРАХ.","Переведите сантиметры в метры: 1 см = 0,01 м."],
+      sol:[`x = ${x} см = ${dec(x/100)} м.`,`F = ${k}·${dec(x/100)} = ${ans} Н.`], chk:()=>Math.round(k*(x/100))};
+  }
+  if(form===1){ const F=r.pick([2,3,4,5,6,8,10]); const xmm=r.pick([2,4,5,8,10,20,25]); const k=F*1000/xmm; if(!Number.isInteger(k)||k<2) return null; const ans=k;
+    return {prompt:`Под действием силы ${F} Н пружина растянулась на ${xmm} мм. Найдите жёсткость пружины (в Н/м).`, ans,
+      hints:["Закон Гука: F = k·x, значит k = F / x, где x — в МЕТРАХ.","Переведите миллиметры в метры: 1 мм = 0,001 м."],
+      sol:[`x = ${xmm} мм = ${dec(xmm/1000)} м.`,`k = ${F} : ${dec(xmm/1000)} = ${ans} Н/м.`], chk:()=>Math.round(F/(xmm/1000))};
+  }
+  const k=r.pick([200,400,500,1000,2000]); const F=r.pick([4,10,20,40,50,100]); const ans=F*1000/k; if(!Number.isInteger(ans)||ans<2) return null;
+  return {prompt:`Жёсткость пружины ${k} Н/м. На сколько миллиметров она растянется под действием силы ${F} Н?`, ans,
+    hints:["x = F / k — получится в метрах.","Переведите метры в миллиметры: умножьте на 1000."],
+    sol:[`x = ${F} : ${k} = ${dec(F/k)} м.`,`${dec(F/k)} м = ${ans} мм.`], chk:()=>Math.round(F/k*1000)};
+});
+
+/* плотность */
+def("phys",2,"pu_dens","Плотность: единицы и масса по объёму","p2",(r)=>{
+  const form=r.int(0,2);
+  if(form===0){ const rho=r.pick([2,3,7,8,9,11,13]); const ans=rho*1000; return {prompt:`Плотность вещества ${rho} г/см³. Выразите её в кг/м³.`, ans,
+    hints:["1 г/см³ = 1000 кг/м³.","Умножьте число на 1000."], sol:[`1 г/см³ = 1000 кг/м³.`,`${rho}·1000 = ${ans} кг/м³.`], chk:()=>rho*1000}; }
+  if(form===1){ const rho=r.pick([2,3,5,6]); const V=r.pick([3,4,5,6,8])/1000; const ans=rho*1000*V; if(!Number.isInteger(R6(ans))) return null;
+    return {prompt:`Плотность материала ${rho*1000} кг/м³, объём тела ${dec(V)} м³. Найдите массу тела (в килограммах).`, ans:Math.round(ans),
+      hints:["Масса m = ρ·V.","Единицы согласованы: кг/м³ и м³ дают килограммы."],
+      sol:[`m = ${rho*1000}·${dec(V)} = ${Math.round(ans)} кг.`], chk:()=>Math.round(rho*1000*V)};
+  }
+  const rho=r.pick([2,3,5,8]); const V=r.pick([20,50,100,200,250,400]); const m=rho*V; const ans=V;
+  return {prompt:`Масса бруска ${m} г, плотность материала ${rho} г/см³. Найдите объём бруска (в кубических сантиметрах).`, ans,
+    hints:["Объём V = m / ρ.","Единицы согласованы: граммы и г/см³ дают см³."],
+    sol:[`V = ${m} : ${rho} = ${V} см³.`], chk:()=>Math.round(m/rho)};
+});
+
+/* давление */
+def("phys",2,"pu_press","Давление: площадь в см² и ответ в кПа","p3",(r)=>{
+  const form=r.int(0,1); const S=r.pick([50,100,200,250,400,500,1000]);
+  if(form===0){ const p=r.int(2,40); const F=p*S/10; if(!Number.isInteger(F)) return null;
+    return {prompt:`Сила ${F} Н давит на площадь ${S} см². Найдите давление (в килопаскалях).`, ans:p,
+      hints:["p = F / S, площадь должна быть в м²: 1 см² = 0,0001 м².","Паскали переведите в килопаскали: разделите на 1000."],
+      sol:[`S = ${S} см² = ${dec(S/10000)} м².`,`p = ${F} : ${dec(S/10000)} = ${p*1000} Па = ${p} кПа.`], chk:()=>Math.round(F/(S/10000)/1000)};
+  }
+  const p=r.pick([20,30,40,50,80]); const ans=p*1000*S/10000; if(!Number.isInteger(R6(ans))||ans<2) return null;
+  return {prompt:`Давление ${p} кПа действует на площадь ${S} см². Найдите силу давления (в ньютонах).`, ans:Math.round(ans),
+    hints:["F = p·S. Давление переведите в паскали, площадь — в м².","1 кПа = 1000 Па, 1 см² = 0,0001 м²."],
+    sol:[`p = ${p*1000} Па, S = ${dec(S/10000)} м².`,`F = ${p*1000}·${dec(S/10000)} = ${Math.round(ans)} Н.`], chk:()=>Math.round(p*1000*(S/10000))};
+});
+
+/* ---------- СКРЫТЫЕ УСЛОВИЯ В ГЕОМЕТРИИ ---------- */
+const brute=(f,lo,hi)=>{ for(let x=lo;x<=hi;x++) if(f(x)) return x; return null; };
+def("geo",1,"gb_h_hidden","Задача с неявным условием: сумма углов, периметр, свойства фигур","g11",(r)=>{
+  const form=r.int(0,7);
+  if(form===0){ const t=r.pick([[2,3,4],[1,2,3],[2,3,5],[3,4,5],[1,3,5],[1,4,7]]); const s=t[0]+t[1]+t[2]; if(180%s) return null; const ans=180/s*t[2];
+    return {prompt:`Углы треугольника относятся как ${t.join(" : ")}. Найдите наибольший угол (в градусах).`, ans,
+      hints:["В условии нет суммы, но она известна: сумма углов треугольника 180°.","Найдите, сколько градусов приходится на одну часть."],
+      sol:[`${t.join(" + ")} = ${s} частей, 180° : ${s} = ${180/s}°.`,`Наибольший: ${t[2]}·${180/s} = ${ans}°.`],
+      chk:()=>brute(x=>x*s===180,1,180)*t[2]};
+  }
+  if(form===1){ const t=r.pick([[1,2,3,4],[1,2,2,3],[2,3,3,4],[1,1,2,2]]); const s=t[0]+t[1]+t[2]+t[3]; if(360%s) return null; const ans=360/s*t[3];
+    return {prompt:`Углы выпуклого четырёхугольника относятся как ${t.join(" : ")}. Найдите наибольший угол (в градусах).`, ans,
+      hints:["Сумма углов выпуклого четырёхугольника равна 360° — этого в условии нет, но это надо знать.","Разделите 360° на сумму частей."],
+      sol:[`${t.join(" + ")} = ${s}, 360° : ${s} = ${360/s}°.`,`Наибольший: ${t[3]}·${360/s} = ${ans}°.`],
+      chk:()=>brute(x=>x*s===360,1,360)*t[3]};
+  }
+  if(form===2){ const a=r.int(2,12), d=r.int(2,12); const P=2*(2*a+d); const ans=a;
+    return {prompt:`Периметр прямоугольника равен ${P} см, одна его сторона на ${d} см длиннее другой. Найдите меньшую сторону (в сантиметрах).`, ans,
+      hints:["Периметр прямоугольника P = 2·(a + b). Составьте уравнение с одной неизвестной.","Пусть меньшая сторона x, тогда большая x + d."],
+      sol:[`2·(x + x + ${d}) = ${P}, 4x = ${P-2*d}.`,`x = ${ans} см.`], chk:()=>brute(x=>2*(x+x+d)===P,1,200)};
+  }
+  if(form===3){ const k=r.int(2,5); const x=r.int(10,30); if(x*(k+1)!==180&&180%(k+1)) return null; const ans=180/(k+1); if(!Number.isInteger(ans)||ans<2) return null;
+    return {prompt:`Один из смежных углов в ${k} ${k<5?"раза":"раз"} больше другого. Найдите меньший угол (в градусах).`, ans,
+      hints:["Смежные углы в сумме дают 180° — в условии это не сказано.","x + k·x = 180."],
+      sol:[`x + ${k}x = 180, ${k+1}x = 180.`,`x = ${ans}°.`], chk:()=>brute(x=>x+k*x===180,1,180)};
+  }
+  if(form===4){ const a=r.int(30,150); if(a%2) return null; const ans=(180-a)/2;
+    return {prompt:`В равнобедренном треугольнике угол при вершине равен ${a}°. Найдите угол при основании (в градусах).`, ans,
+      hints:["Углы при основании равнобедренного треугольника равны, сумма углов треугольника 180°.","Вычтите угол при вершине из 180° и разделите пополам."],
+      sol:[`180° ${MN} ${a}° = ${180-a}°.`,`${180-a}° : 2 = ${ans}°.`], chk:()=>brute(x=>x+x+a===180,1,90)};
+  }
+  if(form===5){ const t=r.pick([[1,2],[2,3],[4,5],[1,5],[2,7],[4,5]]); const s=t[0]+t[1]; if(90%s) return null; const ans=90/s*t[0];
+    return {prompt:`В прямоугольном треугольнике острые углы относятся как ${t[0]} : ${t[1]}. Найдите меньший острый угол (в градусах).`, ans,
+      hints:["Сумма острых углов прямоугольного треугольника 90° (180° − 90°).","Найдите, сколько градусов в одной части."],
+      sol:[`${t[0]} + ${t[1]} = ${s} частей, 90° : ${s} = ${90/s}°.`,`Меньший: ${t[0]}·${90/s} = ${ans}°.`], chk:()=>brute(x=>x*s===90,1,90)*t[0]};
+  }
+  if(form===6){ const t=r.pick([[2,7],[1,2],[1,5],[4,5],[1,8],[2,3]]); const s=t[0]+t[1]; if(180%s) return null; const ans=180/s*t[0];
+    return {prompt:`Противоположные углы вписанного в окружность четырёхугольника относятся как ${t[0]} : ${t[1]}. Найдите меньший из них (в градусах).`, ans,
+      hints:["Сумма противоположных углов вписанного четырёхугольника равна 180°.","Найдите одну часть: 180° : (a + b)."],
+      sol:[`${t[0]} + ${t[1]} = ${s} частей, 180° : ${s} = ${180/s}°.`,`Меньший: ${t[0]}·${180/s} = ${ans}°.`], chk:()=>brute(x=>x*s===180,1,180)*t[0]};
+  }
+  const P=r.int(30,90), b=r.int(6,Math.floor(P/3)); if((P-b)%2) return null; const ans=(P-b)/2; if(ans<=b/2) return null;
+  return {prompt:`Периметр равнобедренного треугольника ${P} см, основание ${b} см. Найдите боковую сторону (в сантиметрах).`, ans,
+    hints:["У равнобедренного треугольника две боковые стороны равны — это не сказано явно, но следует из названия.","Из периметра вычтите основание и разделите на 2."],
+    sol:[`${P} ${MN} ${b} = ${P-b}.`,`${P-b} : 2 = ${ans} см.`], chk:()=>brute(x=>x+x+b===P,1,200)};
+});
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
 /* ===== FM_IND: олимпиадный уровень по образцу туров РФМШ Алматы (задачи с числовым ответом, ступень 4) ===== */
 (function(G){
 "use strict";
@@ -16793,6 +16952,38 @@ IND.inject=function(set,who,subj,dateIso){
 
 </script>
 <script>
+/* ===== FM v39: ежедневная разминка по единицам в физике Чингиза (3 задачи вместо слабейших слотов) ===== */
+(function(G){
+"use strict";
+const IND=G.FM_IND; if(!IND||!IND.inject||!IND.build) return;
+const _inj=IND.inject;
+IND.inject=function(set,who,subj,dateIso){
+  set=_inj.call(this,set,who,subj,dateIso);
+  try{
+    if(who!=="chingiz"||subj!=="phys"||!G.FM||!G.FM.RNG) return set;
+    if(set.some(it=>it&&it.unitWarm)) return set;
+    const R=G.FM.RNG(who+"|units|"+dateIso);
+    const byId=id=>IND.GENS.find(g=>g.id===id);
+    const rest=["pu_wm","pu_hooke","pu_dens","pu_press"].filter(id=>byId(id));
+    const pick=["pu_conv"].concat(R.shuffle?R.shuffle(rest).slice(0,2):rest.slice(0,2)).filter(id=>byId(id));
+    const items=[];
+    pick.forEach(id=>{ const g=byId(id); const it=IND.build(g,R,g.step); if(it){ it.unitWarm=true; it.slot="cur"; items.push(it); } });
+    if(!items.length) return set;
+    /* заменяем: два слота «новое» и один экзаменный самостоятельный; повтор, правила и ловушки остаются */
+    const victims=[];
+    const take=(pred)=>{ for(let i=set.length-1;i>=0;i--){ if(!victims.includes(i)&&set[i]&&pred(set[i])){ victims.push(i); return; } } };
+    take(it=>it.slot==="new"); take(it=>it.slot==="new"); take(it=>it.indep&&!it.trap&&!it.isRule&&!it.unitWarm);
+    if(!victims.length) return set;
+    const keep=set.filter((it,i)=>!victims.includes(i));
+    const out=items.slice(0,victims.length).concat(keep); set.length=0; out.forEach(x=>set.push(x)); /* вызывающий код игнорирует возвращаемое значение — меняем набор на месте */
+    return set;
+  }catch(e){ try{ console.error("v39 inj_units",e); }catch(_){} }
+  return set;
+};
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
 /* ===== FM v29: «Пробник РФМШ» — 40 задач (15 алгебра + 10 геометрия + 15 физика), варианты A–E, таймер. Активен только в субботу. ===== */
 (function(G){
 "use strict";
@@ -16815,7 +17006,7 @@ function build(){
   const IND=G.FM_IND; const RNG=G.FM&&G.FM.RNG; if(!IND||!RNG) return [];
   const seed="chingiz|mock|"+dayKey(); const R=RNG(seed); const out=[];
   PLAN.forEach(([subj,n,label])=>{
-    const pool=IND.GENS.filter(g=>g.subj===subj&&g.step>=1&&g.step<=3);
+    const pool=IND.GENS.filter(g=>g.subj===subj&&g.step>=1&&g.step<=3&&!/^pu_conv/.test(g.id));
     let order=R.shuffle?R.shuffle(pool.slice()):pool.slice();
     /* v37: сначала по одному заданию на каждую тему официального списка РФМШ (поле rf), затем остальные */
     { const seen={}, first=[], rest=[]; order.forEach(g=>{ if(g.rf&&!seen[g.rf]){ seen[g.rf]=1; first.push(g); } else rest.push(g); }); order=first.concat(R.shuffle?R.shuffle(rest):rest); }
@@ -16988,7 +17179,7 @@ function buildDays(who,limit){
     if(r.t){ d.t0=Math.min(d.t0,r.t); d.t1=Math.max(d.t1,r.t); }
     const s=r.subject||"math"; const b=d.by[s]||(d.by[s]={n:0,ok:0,hints:0}); b.n++; if(r.ok) b.ok++; if(r.hint) b.hints++;
     const x=dur.get(r); if(x!=null){ d.ds.push(x); if(x<3) d.fast++; }
-    if(!r.ok) d.wrong.push(r); });
+    if(!r.ok){ r._s=x; d.wrong.push(r); } });
   return Object.keys(days).sort().reverse().slice(0,limit).map(k=>days[k]);
 }
 function median(a){ if(!a.length) return null; const s=a.slice().sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; }
@@ -17001,7 +17192,7 @@ function dayText(who,d){
   const L=[NAMES[who]+" · "+dayLabel(d.iso)+" "+d.iso+" · "+(d.t0<Infinity?clock(d.t0)+"–"+clock(d.t1):"время не записано")];
   L.push("Решено верно: "+d.ok+" из "+d.n+" ("+pct+"%), подсказок: "+d.hints+(med!=null?", медиана времени на задачу: "+Math.round(med)+" с":"")+(d.fast?", быстрее 3 с: "+d.fast:""));
   Object.keys(d.by).forEach(s=>{ const b=d.by[s]; L.push("• "+(SUBJ[s]||s)+": "+b.ok+"/"+b.n+(b.hints?", подсказок "+b.hints:"")); });
-  if(d.wrong.length){ L.push("Ошибки:"); d.wrong.forEach(r=>{ L.push("– ["+(SUBJ[r.subject||"math"]||r.subject)+"] "+(r.tr?"(ловушка) ":"")+r.topic+(r.q?": "+r.q:"")+(r.g!=null?" | ответил: "+r.g:"")+(r.a?" | верно: "+r.a:"")); }); }
+  if(d.wrong.length){ L.push("Ошибки:"); d.wrong.forEach(r=>{ L.push("– ["+(SUBJ[r.subject||"math"]||r.subject)+"] "+(r.tr?"(ловушка) ":"")+r.topic+(r.q?": "+r.q:"")+(r.g!=null?" | ответил: "+r.g:"")+(r.a?" | верно: "+r.a:"")+(r._s!=null?" | время: "+Math.round(r._s)+" с":"")+(r.hint?" | подсказка: брал":" | подсказка: не брал")); }); }
   return L.join("\n");
 }
 
@@ -17030,7 +17221,7 @@ function build(){
     bh+='<span class="muted">Подсказок всего: '+d.hints+(med!=null?" · медиана времени на задачу: "+Math.round(med)+" с":"")+(d.fast?" · быстрее 3 с: "+d.fast+" (возможно угадывание)":"")+"</span>";
     if(d.wrong.length){
       bh+='<div style="margin-top:8px"><b>Ошибки:</b></div>';
-      d.wrong.forEach(r=>{ bh+='<div style="margin-top:6px;padding:6px 8px;background:var(--card2,#f6f6fb);border-radius:10px">'+(r.tr?"🎯 ":"")+"<b>"+esc((SUBJ[r.subject||"math"]||r.subject)+" · "+r.topic)+"</b>"+(r.q?"<br>"+esc(r.q):"")+(r.g!=null?'<br>Ответил: <b>'+esc(r.g)+"</b>"+(r.a?" · верно: <b>"+esc(r.a)+"</b>":""):'<br><span class="muted">Подробности записываются с версии 32.</span>')+"</div>"; });
+      d.wrong.forEach(r=>{ bh+='<div style="margin-top:6px;padding:6px 8px;background:var(--card2,#f6f6fb);border-radius:10px">'+(r.tr?"🎯 ":"")+"<b>"+esc((SUBJ[r.subject||"math"]||r.subject)+" · "+r.topic)+"</b>"+(r.q?"<br>"+esc(r.q):"")+(r.g!=null?'<br>Ответил: <b>'+esc(r.g)+"</b>"+(r.a?" · верно: <b>"+esc(r.a)+"</b>":"")+'<br><span class="muted">'+(r._s!=null?(r._s<3?"⚡ ":"")+Math.round(r._s)+" с · ":"")+(r.hint?"подсказку брал":"подсказку не брал")+"</span>":'<br><span class="muted">Подробности записываются с версии 32.</span>')+"</div>"; });
     }
     body.innerHTML=bh; det.append(body);
     const cp=document.createElement("button"); cp.className="btn ghost"; cp.style.cssText="width:auto;margin-top:8px;padding:8px 14px"; cp.textContent="Скопировать отчёт за день";
