@@ -17245,6 +17245,51 @@ G.fmDayText=dayText; G.fmBuildDays=buildDays;
 
 </script>
 <script>
+(function(){
+  if(window.__fmAuth) return; window.__fmAuth=1;
+  const KEY="AIzaSyCD8nRy5nhzgpPWtBJYq81AJe9EprOt9jM";
+  const LS="fm_fbauth";
+  const of=window.fetch.bind(window);
+  let st=null, pend=null, failUntil=0;
+  try{ st=JSON.parse(localStorage.getItem(LS)||"null"); }catch(e){}
+  function save(){ try{ localStorage.setItem(LS,JSON.stringify(st)); }catch(e){} }
+  async function post(url,body,form){
+    const r=await of(url,{method:"POST",headers:{"Content-Type":form?"application/x-www-form-urlencoded":"application/json"},body:form?body:JSON.stringify(body)});
+    if(!r.ok) throw new Error("auth "+r.status);
+    return r.json();
+  }
+  async function fetchToken(){
+    if(st&&st.refresh){
+      try{
+        const j=await post("https://securetoken.googleapis.com/v1/token?key="+KEY,"grant_type=refresh_token&refresh_token="+encodeURIComponent(st.refresh),true);
+        st={id:j.id_token,refresh:j.refresh_token,exp:Date.now()+(+j.expires_in)*1000}; save(); return st.id;
+      }catch(e){ st=null; }
+    }
+    const j=await post("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key="+KEY,{returnSecureToken:true});
+    st={id:j.idToken,refresh:j.refreshToken,exp:Date.now()+(+j.expiresIn)*1000}; save(); return st.id;
+  }
+  async function token(){
+    if(st&&st.id&&st.exp-Date.now()>120000) return st.id;
+    if(Date.now()<failUntil) return null;
+    if(!pend) pend=fetchToken().catch(()=>{ failUntil=Date.now()+60000; return null; }).finally(()=>{ pend=null; });
+    return pend;
+  }
+  function isDb(u){ return /^https:\/\/[^/]*firebaseio\.com\//.test(u); }
+  function withAuth(u,t){ return t? u+(u.indexOf("?")>=0?"&":"?")+"auth="+encodeURIComponent(t) : u; }
+  window.fetch=async function(input,init){
+    const u=typeof input==="string"?input:(input&&input.url);
+    if(!u||!isDb(u)||/[?&]auth=/.test(u)) return of(input,init);
+    const t=await token();
+    const r=await of(withAuth(u,t),init);
+    if((r.status===401||r.status===403)&&t){ st=null; try{localStorage.removeItem(LS);}catch(e){} const t2=await token(); if(t2) return of(withAuth(u,t2),init); }
+    return r;
+  };
+  window.fmAuthStatus=()=>({has:!!(st&&st.id),exp:st&&st.exp,fail:failUntil>Date.now()});
+  token();
+})();
+
+</script>
+<script>
 render();
 </script>
 
