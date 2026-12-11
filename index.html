@@ -12491,7 +12491,7 @@ window.task=function(root){
   if(S._att>=1&&item.hints&&item.hints.length){ const hb=$("button",{className:"btn ghost",textContent:S.showHint?t("hintmore"):t("hintbtn"),style:"margin-top:8px"});
     if(S.showHint&&(S.hintLevel||1)>=item.hints.length){ hb.disabled=true; hb.style.opacity=".5"; }
     hb.onclick=()=>{ S.hint=true; S.showHint=true; S.hintLevel=Math.min((S.hintLevel||0)+1,item.hints.length); render(); }; root.append(hb); }
-  const sk=$("button",{className:"btn ghost",textContent:"Не знаю — показать разбор",style:"margin-top:8px"}); sk.onclick=()=>{ S.hint=true; S._att=2; recordInd(item,false); }; root.append(sk);
+  const sk=$("button",{className:"btn ghost",textContent:"Не знаю — показать разбор",style:"margin-top:8px"}); sk.onclick=()=>{ S.hint=true; S._att=2; recordInd(item,false); }; { const T0=(window.__fmT0&&window.__fmT0.k===item.prompt)?window.__fmT0.t:(window.__fmT0={k:item.prompt,t:Date.now()}).t; const left=()=>Math.ceil((20000-(Date.now()-T0))/1000); if(!(S._att>=1)&&left()>0){ sk.disabled=true; sk.style.opacity=".5"; sk.textContent="Не знаю — через "+left()+" с"; const iv=setInterval(()=>{ if(!sk.isConnected){ clearInterval(iv); return; } const l=left(); if(l<=0){ clearInterval(iv); sk.disabled=false; sk.style.opacity=""; sk.textContent="Не знаю — показать разбор"; } else sk.textContent="Не знаю — через "+l+" с"; },500); } } root.append(sk);
 };
 })(typeof window!=="undefined"?window:globalThis);
 
@@ -16577,6 +16577,7 @@ T.mb_mod1=(p)=>{ let m=String(p).match(/\|2x [−-] (\d+)\| = (\d+)/);
   return {[a-b]:"взял меньшее решение, а просили большее",[b]:"ответил правой частью уравнения"}; };
 T.gb_r_isotri=(p)=>{ if(!/Найдите его периметр/.test(p)) return {}; const [x,y]=nums(p); return {[2*x+y]:"взял стороны x, x, y, но такой треугольник не существует (сумма двух меньших не больше третьей)",[x+y]:"сложил только две данные стороны"}; };
 
+T.tr_lastsec=(p)=>{ const H=nums(p)[0]; const t=Math.round(Math.sqrt(H/5)); return {[H/t]:"поделил высоту на время падения (скорость растёт, так нельзя)",[10*t]:"ответил скоростью в конце падения, а не путём за секунду",[5]:"взял путь за первую секунду"}; };
 G.FM_GENTRAPS=T;
 const prev=G.FM_TRAPWHY;
 G.FM_TRAPWHY=function(item,given){
